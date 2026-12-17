@@ -1,0 +1,6 @@
+{
+  "name": "NutriScatto",
+  "description": "Scatta o carica una foto di un cibo o una bevanda per calcolare calorie, valori nutrizionali e indice di salubrità.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

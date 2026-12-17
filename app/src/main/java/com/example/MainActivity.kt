@@ -1,0 +1,200 @@
+package com.example
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ai.configureAppCheck
+import com.example.model.ScannerUiState
+import com.example.ui.ScannerViewModel
+import com.example.ui.screens.AnalysisResultScreen
+import com.example.ui.screens.AnalyzingScreen
+import com.example.ui.screens.FeedbackErrorScreen
+import com.example.ui.screens.ScannerHomeScreen
+import com.example.ui.theme.NutriScattoTheme
+import com.example.util.ImageUtils
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Configure Firebase App Check with launch intent BEFORE any UI, ViewModels, or Firebase calls.
+        configureAppCheck(this, intent)
+
+        enableEdgeToEdge()
+        setContent {
+            NutriScattoTheme {
+                NutriScattoApp()
+            }
+        }
+    }
+}
+
+@Composable
+private fun NutriScattoApp(
+    viewModel: ScannerViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
+    val userNote by viewModel.userNote.collectAsStateWithLifecycle()
+    val selectedQuickTags by viewModel.selectedQuickTags.collectAsStateWithLifecycle()
+    val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
+
+    var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+
+    fun decodeAndAnalyze(uri: Uri) {
+        coroutineScope.launch {
+            val bitmap = ImageUtils.loadScaledBitmap(context, uri)
+            if (bitmap != null) {
+                viewModel.analyzePhoto(bitmap)
+            } else {
+                viewModel.showBannerMessage(context.getString(R.string.error_image_load))
+                viewModel.returnToScanner()
+            }
+        }
+    }
+
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val uriStr = pendingCameraUriString
+        pendingCameraUriString = null
+        if (success && !uriStr.isNullOrBlank()) {
+            decodeAndAnalyze(Uri.parse(uriStr))
+        }
+    }
+
+    fun launchCameraCapture() {
+        try {
+            val uri = ImageUtils.createTempCameraUri(context)
+            pendingCameraUriString = uri.toString()
+            takePictureLauncher.launch(uri)
+        } catch (_: ActivityNotFoundException) {
+            pendingCameraUriString = null
+            viewModel.showBannerMessage(context.getString(R.string.error_camera_unavailable))
+        } catch (_: Exception) {
+            pendingCameraUriString = null
+            viewModel.showBannerMessage(context.getString(R.string.error_camera_unavailable))
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            launchCameraCapture()
+        } else {
+            viewModel.showBannerMessage(context.getString(R.string.error_camera_permission))
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            decodeAndAnalyze(uri)
+        }
+    }
+
+    val onTakePhotoClick = {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (granted) {
+            launchCameraCapture()
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    val onPickGalleryClick = {
+        photoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
+    when (val state = uiState) {
+        is ScannerUiState.Idle -> {
+            ScannerHomeScreen(
+                userNote = userNote,
+                selectedQuickTags = selectedQuickTags,
+                recentScans = recentScans,
+                bannerMessage = bannerMessage,
+                onNoteChange = viewModel::updateUserNote,
+                onToggleQuickTag = viewModel::toggleQuickTag,
+                onTakePhotoClick = onTakePhotoClick,
+                onPickGalleryClick = onPickGalleryClick,
+                onOpenRecentScan = viewModel::openRecentScan,
+                onRemoveRecentScan = viewModel::removeRecentScan,
+                onDismissBanner = viewModel::dismissBannerMessage
+            )
+        }
+
+        is ScannerUiState.Analyzing -> {
+            AnalyzingScreen(
+                previewBitmap = state.previewBitmap,
+                onCancelClick = viewModel::cancelAnalysis
+            )
+        }
+
+        is ScannerUiState.Success -> {
+            AnalysisResultScreen(
+                result = state.result,
+                portionMultiplier = state.portionMultiplier,
+                onPortionMultiplierChange = viewModel::setPortionMultiplier,
+                onBackClick = viewModel::returnToScanner,
+                onTakePhotoClick = onTakePhotoClick,
+                onPickGalleryClick = onPickGalleryClick
+            )
+        }
+
+        is ScannerUiState.NotFood -> {
+            FeedbackErrorScreen(
+                previewBitmap = state.previewBitmap,
+                isNotFood = true,
+                message = state.explanation,
+                canRetry = false,
+                onRetryClick = {},
+                onTakePhotoClick = onTakePhotoClick,
+                onPickGalleryClick = onPickGalleryClick,
+                onBackClick = viewModel::returnToScanner
+            )
+        }
+
+        is ScannerUiState.Error -> {
+            FeedbackErrorScreen(
+                previewBitmap = state.previewBitmap,
+                isNotFood = false,
+                message = state.message,
+                canRetry = state.previewBitmap != null,
+                onRetryClick = viewModel::retryLastAnalysis,
+                onTakePhotoClick = onTakePhotoClick,
+                onPickGalleryClick = onPickGalleryClick,
+                onBackClick = viewModel::returnToScanner
+            )
+        }
+    }
+}
