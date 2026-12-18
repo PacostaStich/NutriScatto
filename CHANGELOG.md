@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.1.0] - 2026-12-18
+
+### Nuove Funzionalità
+- **Diario alimentare persistente (Room)**: salva i pasti analizzati in un database locale persistente con miniature salvate su dispositivo, riepilogo giornaliero di calorie e macronutrienti, navigazione tra i giorni (*Oggi*, *Ieri* e date precedenti) e rimozione rapida delle voci.
+- **Obiettivi giornalieri personalizzabili**: nuova schermata *Obiettivi giornalieri* con **calcolo guidato** del fabbisogno (formula Mifflin-St Jeor in base a sesso, età, peso, altezza, livello di attività e finalità) e **modifica manuale** di calorie, proteine, carboidrati e grassi con ripartizione percentuale in tempo reale.
+- **Impatto sull'obiettivo nei risultati**: banner contestuale nella schermata di analisi che mostra l'effetto dell'alimento sul target giornaliero (calorie rimanenti/eccedenti e avvisi sui macro), con pulsanti per aggiungere al diario, aggiornare la porzione o rimuovere il pasto.
+
+### Miglioramenti UX e Interfaccia
+- **Sezioni espandibili e Crediti**: sezione *"Come funziona"* comprimibile nella schermata iniziale e nuova sezione **Crediti** con licenza MIT e collegamento al profilo GitHub.
+
 ## [v1.0.1] - 2026-12-18
 
 ### Miglioramenti UX e Interfaccia

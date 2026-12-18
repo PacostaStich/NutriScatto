@@ -19,6 +19,8 @@
 - **Indice di Salubrità (0–100)** con indicatore circolare animato e **grado A–E** stile Nutri-Score
 - **Analisi qualitativa**: punti di forza, aspetti a cui prestare attenzione, ingredienti stimati, possibili allergeni, consiglio nutrizionale e alternativa più salutare
 - **Moltiplicatore di porzione interattivo** (`0.5x`, `1x`, `1.5x`, `2x`) con ricalcolo immediato di tutti i valori
+- **Diario alimentare persistente**: salvataggio locale dei pasti su database Room con riepilogo giornaliero, navigazione tra i giorni e impatto in tempo reale sull'obiettivo nei risultati
+- **Obiettivi giornalieri personalizzabili**: calcolo guidato del fabbisogno (formula Mifflin-St Jeor) e modifica manuale di calorie e macronutrienti
 - **Cronologia della sessione** per rivedere le analisi appena effettuate
 - **Layout adattivo** per smartphone, pieghevoli e tablet con supporto a tema chiaro e scuro
 
@@ -29,6 +31,7 @@
 - **Linguaggio**: Kotlin + Coroutines & StateFlow
 - **UI**: Jetpack Compose + Material Design 3 (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`)
 - **Architettura**: MVVM (`ScannerViewModel` + `FoodNutritionAnalyzer`)
+- **Database locale**: Room + KSP (`NutritionDatabase` + `NutritionLogRepository`) per diario alimentare e obiettivi giornalieri
 - **Intelligenza Artificiale**: Firebase AI Logic (Gemini multimodale con schema JSON strutturato e streaming) + Firebase App Check
 - **Fotocamera & Galleria**: `ActivityResultContracts.TakePicture` con `FileProvider` e Android Photo Picker (`PickVisualMedia`) senza permessi di archiviazione invasivi
 
