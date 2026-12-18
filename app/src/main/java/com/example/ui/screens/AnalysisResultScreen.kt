@@ -30,8 +30,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Restaurant
@@ -46,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,8 +71,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.model.DailyGoal
+import com.example.model.DailyTotals
 import com.example.model.FoodAnalysisResult
+import com.example.model.GoalImpactEvaluator
 import com.example.model.NutritionValues
+import com.example.ui.components.GoalImpactBanner
 import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.MacroDistributionBar
 import com.example.ui.components.NutriGradeStrip
@@ -86,7 +93,14 @@ private val PORTION_MULTIPLIERS = listOf(0.5, 1.0, 1.5, 2.0)
 fun AnalysisResultScreen(
     result: FoodAnalysisResult,
     portionMultiplier: Double,
+    loggedEntryId: Long?,
+    loggedMultiplier: Double?,
+    dailyGoal: DailyGoal,
+    todayTotals: DailyTotals,
     onPortionMultiplierChange: (Double) -> Unit,
+    onAddToDiaryClick: () -> Unit,
+    onRemoveFromDiaryClick: () -> Unit,
+    onLeaveOutClick: () -> Unit,
     onBackClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit
@@ -98,6 +112,31 @@ fun AnalysisResultScreen(
     }
     val scaledWeight = remember(result, portionMultiplier) {
         (result.servingWeightOrVolume * portionMultiplier).roundToInt().coerceAtLeast(1)
+    }
+
+    val isLogged = loggedEntryId != null
+    val isLoggedAtCurrentPortion = isLogged && loggedMultiplier == portionMultiplier
+
+    val baselineTotals = remember(todayTotals, isLogged, loggedMultiplier, result) {
+        if (isLogged && loggedMultiplier != null) {
+            val prev = result.nutrition.scaled(loggedMultiplier)
+            DailyTotals(
+                caloriesKcal = (todayTotals.caloriesKcal - prev.caloriesKcal).coerceAtLeast(0),
+                proteinGrams = (todayTotals.proteinGrams - prev.proteinGrams).coerceAtLeast(0.0),
+                carbsGrams = (todayTotals.carbsGrams - prev.carbsGrams).coerceAtLeast(0.0),
+                fatGrams = (todayTotals.fatGrams - prev.fatGrams).coerceAtLeast(0.0)
+            )
+        } else {
+            todayTotals
+        }
+    }
+
+    val goalImpact = remember(baselineTotals, scaledNutrition, dailyGoal) {
+        GoalImpactEvaluator.evaluate(
+            todayTotals = baselineTotals,
+            addedNutrition = scaledNutrition,
+            goal = dailyGoal
+        )
     }
 
     Scaffold(
@@ -145,6 +184,12 @@ fun AnalysisResultScreen(
         },
         bottomBar = {
             ResultBottomActionBar(
+                scaledCalories = scaledNutrition.caloriesKcal,
+                isLogged = isLogged,
+                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                onAddToDiaryClick = onAddToDiaryClick,
+                onRemoveFromDiaryClick = onRemoveFromDiaryClick,
+                onLeaveOutClick = onLeaveOutClick,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick
             )
@@ -180,6 +225,13 @@ fun AnalysisResultScreen(
                             PortionMultiplierCard(
                                 portionMultiplier = portionMultiplier,
                                 onSelect = onPortionMultiplierChange
+                            )
+                        }
+                        item(key = "goal_impact") {
+                            GoalImpactBanner(
+                                impact = goalImpact,
+                                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                                onRemoveFromDiaryClick = onRemoveFromDiaryClick
                             )
                         }
                         item(key = "calorie_card") {
@@ -247,6 +299,13 @@ fun AnalysisResultScreen(
                             PortionMultiplierCard(
                                 portionMultiplier = portionMultiplier,
                                 onSelect = onPortionMultiplierChange
+                            )
+                        }
+                        item(key = "goal_impact") {
+                            GoalImpactBanner(
+                                impact = goalImpact,
+                                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                                onRemoveFromDiaryClick = onRemoveFromDiaryClick
                             )
                         }
                         item(key = "calorie_card") {
@@ -940,6 +999,12 @@ private fun DisclaimerFooter() {
 
 @Composable
 private fun ResultBottomActionBar(
+    scaledCalories: Int,
+    isLogged: Boolean,
+    isLoggedAtCurrentPortion: Boolean,
+    onAddToDiaryClick: () -> Unit,
+    onRemoveFromDiaryClick: () -> Unit,
+    onLeaveOutClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit
 ) {
@@ -948,59 +1013,125 @@ private fun ResultBottomActionBar(
         tonalElevation = 4.dp,
         shadowElevation = 6.dp
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onTakePhotoClick,
+        if (!isLoggedAtCurrentPortion) {
+            Row(
                 modifier = Modifier
-                    .weight(1.1f)
-                    .heightIn(min = 50.dp)
-                    .testTag("result_new_scan_camera"),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.CameraAlt,
-                    contentDescription = stringResource(R.string.cd_camera_icon),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.action_take_photo),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
+                OutlinedButton(
+                    onClick = if (isLogged) onRemoveFromDiaryClick else onLeaveOutClick,
+                    modifier = Modifier
+                        .weight(0.85f)
+                        .heightIn(min = 52.dp)
+                        .testTag("leave_out_button"),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isLogged) {
+                            stringResource(R.string.action_remove_from_diary)
+                        } else {
+                            stringResource(R.string.action_leave_out)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-            FilledTonalButton(
-                onClick = onPickGalleryClick,
+                Button(
+                    onClick = onAddToDiaryClick,
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .heightIn(min = 52.dp)
+                        .testTag("add_to_diary_button"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isLogged) {
+                            stringResource(R.string.action_update_in_diary, scaledCalories)
+                        } else {
+                            stringResource(R.string.action_add_to_diary, scaledCalories)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        } else {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 50.dp)
-                    .testTag("result_new_scan_gallery"),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PhotoLibrary,
-                    contentDescription = stringResource(R.string.cd_gallery_icon),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.action_pick_gallery),
-                    style = MaterialTheme.typography.labelLarge
-                )
+                Button(
+                    onClick = onTakePhotoClick,
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .heightIn(min = 50.dp)
+                        .testTag("result_new_scan_camera"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CameraAlt,
+                        contentDescription = stringResource(R.string.cd_camera_icon),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_take_photo),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onPickGalleryClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 50.dp)
+                        .testTag("result_new_scan_gallery"),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PhotoLibrary,
+                        contentDescription = stringResource(R.string.cd_gallery_icon),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_pick_gallery),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
             }
         }
     }

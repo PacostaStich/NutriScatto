@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -27,6 +28,7 @@ import com.example.ui.ScannerViewModel
 import com.example.ui.screens.AnalysisResultScreen
 import com.example.ui.screens.AnalyzingScreen
 import com.example.ui.screens.FeedbackErrorScreen
+import com.example.ui.screens.GoalSettingsScreen
 import com.example.ui.screens.ScannerHomeScreen
 import com.example.ui.theme.NutriScattoTheme
 import com.example.util.ImageUtils
@@ -49,13 +51,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun NutriScattoApp(
-    viewModel: ScannerViewModel = viewModel()
-) {
+private fun NutriScattoApp() {
     val context = LocalContext.current
+    val factory = remember(context) { ScannerViewModel.factory(context) }
+    val viewModel: ScannerViewModel = viewModel(factory = factory)
     val coroutineScope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val dailyGoal by viewModel.dailyGoal.collectAsStateWithLifecycle()
+    val selectedDateKey by viewModel.selectedDateKey.collectAsStateWithLifecycle()
+    val selectedDateTotals by viewModel.selectedDateTotals.collectAsStateWithLifecycle()
+    val diaryEntries by viewModel.selectedDateEntries.collectAsStateWithLifecycle()
+    val todayTotals by viewModel.todayTotals.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
@@ -137,13 +144,29 @@ private fun NutriScattoApp(
     when (val state = uiState) {
         is ScannerUiState.Idle -> {
             ScannerHomeScreen(
+                dailyGoal = dailyGoal,
+                selectedDateKey = selectedDateKey,
+                selectedDateTotals = selectedDateTotals,
+                diaryEntries = diaryEntries,
                 recentScans = recentScans,
                 bannerMessage = bannerMessage,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
+                onEditGoalClick = viewModel::openGoalSettings,
+                onPrevDayClick = { viewModel.shiftSelectedDay(-1) },
+                onNextDayClick = { viewModel.shiftSelectedDay(1) },
+                onRemoveDiaryEntry = viewModel::removeDiaryEntry,
                 onOpenRecentScan = viewModel::openRecentScan,
                 onRemoveRecentScan = viewModel::removeRecentScan,
                 onDismissBanner = viewModel::dismissBannerMessage
+            )
+        }
+
+        is ScannerUiState.GoalSettings -> {
+            GoalSettingsScreen(
+                currentGoal = dailyGoal,
+                onSaveGoal = viewModel::saveDailyGoal,
+                onBackClick = viewModel::returnToScanner
             )
         }
 
@@ -158,7 +181,14 @@ private fun NutriScattoApp(
             AnalysisResultScreen(
                 result = state.result,
                 portionMultiplier = state.portionMultiplier,
+                loggedEntryId = state.loggedEntryId,
+                loggedMultiplier = state.loggedMultiplier,
+                dailyGoal = dailyGoal,
+                todayTotals = todayTotals,
                 onPortionMultiplierChange = viewModel::setPortionMultiplier,
+                onAddToDiaryClick = viewModel::addCurrentScanToDiary,
+                onRemoveFromDiaryClick = viewModel::removeCurrentScanFromDiary,
+                onLeaveOutClick = viewModel::returnToScanner,
                 onBackClick = viewModel::returnToScanner,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick

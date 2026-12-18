@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">NutriScatto</string>
-    <string name="app_tagline">Analisi nutrizionale da foto</string>
     <string name="hero_title">Scopri cosa c\'è nel tuo piatto o bicchiere</string>
     <string name="hero_subtitle">Scatta una foto o carica un\'immagine per stimare calorie, macronutrienti e salubrità.</string>
     <string name="action_take_photo">Scatta foto</string>
@@ -58,4 +57,81 @@
     <string name="cd_gallery_icon">Galleria foto</string>
     <string name="cd_back_icon">Torna alla schermata iniziale</string>
     <string name="cd_delete_scan">Rimuovi dalla cronologia</string>
+
+    <!-- Daily Goals & Food Log -->
+    <string name="daily_goal_card_title">Obiettivo di oggi</string>
+    <string name="daily_goal_day_title">Riepilogo del giorno</string>
+    <string name="daily_goal_customize_cta">Personalizza</string>
+    <string name="daily_goal_edit_cta">Modifica</string>
+    <string name="daily_goal_default_hint">Valori di riferimento standard: personalizzali per stime su misura.</string>
+    <string name="daily_goal_remaining">%1$d kcal rimanenti</string>
+    <string name="daily_goal_exceeded">+%1$d kcal oltre il limite</string>
+    <string name="daily_goal_reached">Obiettivo raggiunto</string>
+    <string name="daily_goal_consumed_of">%1$d / %2$d kcal</string>
+    <string name="diary_section_title">Diario alimentare</string>
+    <string name="diary_empty_title">Nessun alimento registrato</string>
+    <string name="diary_empty_subtitle">Scatta o carica una foto e scegli se aggiungerla al tuo obiettivo giornaliero.</string>
+    <string name="diary_entries_count">%1$d pasti</string>
+    <string name="diary_single_entry">1 pasto</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_yesterday">Ieri</string>
+    <string name="cd_prev_day">Giorno precedente</string>
+    <string name="cd_next_day">Giorno successivo</string>
+    <string name="cd_remove_from_diary">Rimuovi dal diario</string>
+
+    <!-- Scan Result Impact Banner & Log Decision -->
+    <string name="impact_already_reached_title">Obiettivo giornaliero già raggiunto</string>
+    <string name="impact_will_exceed_title">Con questo alimento superi l\'obiettivo</string>
+    <string name="impact_approaching_title">Ti avvicini al limite giornaliero</string>
+    <string name="impact_safe_title">Rientra nel tuo obiettivo di oggi</string>
+    <string name="impact_preview_line">Oggi: %1$d + %2$d = %3$d / %4$d kcal</string>
+    <string name="impact_over_delta">+%1$d kcal oltre l\'obiettivo</string>
+    <string name="impact_remaining_delta">Resteranno %1$d kcal disponibili</string>
+    <string name="impact_macro_warning_prefix">Superamento macro: %1$s</string>
+    <string name="impact_logged_confirmation">Aggiunto al diario di oggi (+%1$d kcal)</string>
+    <string name="action_add_to_diary">Aggiungi al diario (+%1$d kcal)</string>
+    <string name="action_update_in_diary">Aggiorna porzione (+%1$d kcal)</string>
+    <string name="action_leave_out">Lascia fuori</string>
+    <string name="action_added_to_diary">Nel diario di oggi</string>
+    <string name="action_remove_from_diary">Rimuovi dal diario</string>
+
+    <!-- Goal Settings Screen -->
+    <string name="goal_settings_title">Obiettivi giornalieri</string>
+    <string name="goal_guided_title">Calcolo guidato</string>
+    <string name="goal_guided_subtitle">Stima il tuo fabbisogno giornaliero (formula Mifflin-St Jeor), poi ritocca i numeri se vuoi.</string>
+    <string name="goal_sex_label">Sesso biologico</string>
+    <string name="goal_sex_female">Donna</string>
+    <string name="goal_sex_male">Uomo</string>
+    <string name="goal_age_label">Età (anni)</string>
+    <string name="goal_weight_label">Peso (kg)</string>
+    <string name="goal_height_label">Altezza (cm)</string>
+    <string name="goal_activity_label">Livello di attività</string>
+    <string name="goal_activity_sedentary">Sedentario</string>
+    <string name="goal_activity_light">Leggero</string>
+    <string name="goal_activity_moderate">Moderato</string>
+    <string name="goal_activity_active">Attivo</string>
+    <string name="goal_target_label">Finalità</string>
+    <string name="goal_target_lose">Perdere peso</string>
+    <string name="goal_target_maintain">Mantenere</string>
+    <string name="goal_target_gain">Aumentare massa</string>
+    <string name="action_calculate_recommended">Calcola obiettivi consigliati</string>
+    <string name="goal_manual_title">Valori giornalieri (modifica manuale)</string>
+    <string name="goal_manual_subtitle">Puoi modificare liberamente calorie e grammi di ciascun macronutriente.</string>
+    <string name="goal_calories_input">Calorie target (kcal)</string>
+    <string name="goal_protein_input">Proteine (g)</string>
+    <string name="goal_carbs_input">Carboidrati (g)</string>
+    <string name="goal_fat_input">Grassi (g)</string>
+    <string name="goal_macro_kcal_hint">Totale dai macro: %1$d kcal (%2$d%% P • %3$d%% C • %4$d%% G)</string>
+    <string name="goal_validation_error">Inserisci valori numerici validi (es. calorie tra 800 e 8000 kcal).</string>
+    <string name="goal_guided_validation_error">Controlla età (14–100), peso (30–250 kg) e altezza (120–230 cm).</string>
+    <string name="action_save_goals">Salva obiettivi</string>
+    <string name="cd_expand_how_it_works">Espandi sezione Come funziona</string>
+    <string name="cd_collapse_how_it_works">Comprimi sezione Come funziona</string>
+    <string name="credits_section_title">Crediti</string>
+    <string name="credits_owner_label">Creata da PacostaStichh</string>
+    <string name="credits_license_desc">App open source distribuita con licenza MIT.</string>
+    <string name="credits_github_cta">Apri @PacostaStichh su GitHub</string>
+    <string name="credits_github_url" translatable="false">https://github.com/PacostaStichh</string>
+    <string name="cd_expand_credits">Espandi sezione Crediti</string>
+    <string name="cd_collapse_credits">Comprimi sezione Crediti</string>
 </resources>

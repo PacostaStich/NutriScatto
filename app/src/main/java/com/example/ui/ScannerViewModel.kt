@@ -1,26 +1,41 @@
 package com.example.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ai.FoodNutritionAnalyzer
+import com.example.data.NutriScattoDatabase
+import com.example.data.NutritionLogRepository
+import com.example.model.DailyGoal
+import com.example.model.DailyTotals
 import com.example.model.FoodAnalysisOutcome
 import com.example.model.FoodAnalysisResult
+import com.example.model.FoodLogEntry
 import com.example.model.ScannerUiState
+import com.example.util.DateUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val TAG = "ScannerViewModel"
 private const val MAX_RECENT_SCANS = 15
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScannerViewModel(
+    private val repository: NutritionLogRepository,
     private val analyzer: FoodNutritionAnalyzer = FoodNutritionAnalyzer()
 ) : ViewModel() {
 
@@ -33,8 +48,56 @@ class ScannerViewModel(
     private val _bannerMessage = MutableStateFlow<String?>(null)
     val bannerMessage: StateFlow<String?> = _bannerMessage.asStateFlow()
 
+    private val _selectedDateKey = MutableStateFlow(DateUtils.todayDateKey())
+    val selectedDateKey: StateFlow<String> = _selectedDateKey.asStateFlow()
+
+    val dailyGoal: StateFlow<DailyGoal> = repository.dailyGoalFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DailyGoal()
+        )
+
+    val selectedDateEntries: StateFlow<List<FoodLogEntry>> = _selectedDateKey
+        .flatMapLatest { dateKey -> repository.observeEntriesForDate(dateKey) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
+
+    val selectedDateTotals: StateFlow<DailyTotals> = selectedDateEntries
+        .map { entries -> entries.sumTotals() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DailyTotals()
+        )
+
+    private val _todayDateKey = MutableStateFlow(DateUtils.todayDateKey())
+
+    val todayTotals: StateFlow<DailyTotals> = _todayDateKey
+        .flatMapLatest { today -> repository.observeEntriesForDate(today) }
+        .map { entries -> entries.sumTotals() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DailyTotals()
+        )
+
     private var lastAnalyzedBitmap: Bitmap? = null
     private var analysisJob: Job? = null
+
+    fun refreshTodayIfNeeded() {
+        val currentToday = DateUtils.todayDateKey()
+        if (_todayDateKey.value != currentToday) {
+            val wasViewingPreviousToday = _selectedDateKey.value == _todayDateKey.value
+            _todayDateKey.value = currentToday
+            if (wasViewingPreviousToday) {
+                _selectedDateKey.value = currentToday
+            }
+        }
+    }
 
     fun showBannerMessage(message: String) {
         _bannerMessage.value = message
@@ -44,7 +107,29 @@ class ScannerViewModel(
         _bannerMessage.value = null
     }
 
+    fun openGoalSettings() {
+        _uiState.value = ScannerUiState.GoalSettings
+    }
+
+    fun saveDailyGoal(goal: DailyGoal) {
+        viewModelScope.launch {
+            repository.saveDailyGoal(goal)
+            _uiState.value = ScannerUiState.Idle
+        }
+    }
+
+    fun shiftSelectedDay(deltaDays: Int) {
+        refreshTodayIfNeeded()
+        val current = _selectedDateKey.value
+        val shifted = DateUtils.shiftDateKey(current, deltaDays)
+        val today = DateUtils.todayDateKey()
+        if (shifted <= today) {
+            _selectedDateKey.value = shifted
+        }
+    }
+
     fun analyzePhoto(bitmap: Bitmap) {
+        refreshTodayIfNeeded()
         analysisJob?.cancel()
         lastAnalyzedBitmap = bitmap
         _bannerMessage.value = null
@@ -60,7 +145,9 @@ class ScannerViewModel(
                         }
                         _uiState.value = ScannerUiState.Success(
                             result = result,
-                            portionMultiplier = 1.0
+                            portionMultiplier = 1.0,
+                            loggedEntryId = null,
+                            loggedMultiplier = null
                         )
                     }
                     is FoodAnalysisOutcome.NotFoodOrDrink -> {
@@ -107,11 +194,62 @@ class ScannerViewModel(
         }
     }
 
+    fun addCurrentScanToDiary() {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        refreshTodayIfNeeded()
+        viewModelScope.launch {
+            val existingId = current.loggedEntryId
+            if (existingId != null) {
+                repository.updateLoggedPortion(
+                    entryId = existingId,
+                    result = current.result,
+                    portionMultiplier = current.portionMultiplier
+                )
+                _uiState.value = current.copy(loggedMultiplier = current.portionMultiplier)
+            } else {
+                val newId = repository.addFoodToTodayLog(
+                    result = current.result,
+                    portionMultiplier = current.portionMultiplier
+                )
+                _selectedDateKey.value = DateUtils.todayDateKey()
+                _uiState.value = current.copy(
+                    loggedEntryId = newId,
+                    loggedMultiplier = current.portionMultiplier
+                )
+            }
+        }
+    }
+
+    fun removeCurrentScanFromDiary() {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        val entryId = current.loggedEntryId ?: return
+        viewModelScope.launch {
+            repository.removeEntry(entryId)
+            _uiState.value = current.copy(
+                loggedEntryId = null,
+                loggedMultiplier = null
+            )
+        }
+    }
+
+    fun removeDiaryEntry(entryId: Long) {
+        viewModelScope.launch {
+            repository.removeEntry(entryId)
+            val current = _uiState.value
+            if (current is ScannerUiState.Success && current.loggedEntryId == entryId) {
+                _uiState.value = current.copy(loggedEntryId = null, loggedMultiplier = null)
+            }
+        }
+    }
+
     fun openRecentScan(result: FoodAnalysisResult) {
+        refreshTodayIfNeeded()
         lastAnalyzedBitmap = result.photo
         _uiState.value = ScannerUiState.Success(
             result = result,
-            portionMultiplier = 1.0
+            portionMultiplier = 1.0,
+            loggedEntryId = null,
+            loggedMultiplier = null
         )
     }
 
@@ -123,5 +261,26 @@ class ScannerViewModel(
         analysisJob?.cancel()
         analysisJob = null
         _uiState.value = ScannerUiState.Idle
+    }
+
+    private fun List<FoodLogEntry>.sumTotals(): DailyTotals = DailyTotals(
+        caloriesKcal = sumOf { it.caloriesKcal },
+        proteinGrams = sumOf { it.proteinGrams },
+        carbsGrams = sumOf { it.carbsGrams },
+        fatGrams = sumOf { it.fatGrams }
+    )
+
+    companion object {
+        fun factory(context: Context): ViewModelProvider.Factory {
+            val appContext = context.applicationContext
+            return object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val db = NutriScattoDatabase.getInstance(appContext)
+                    val repo = NutritionLogRepository(appContext, db.nutritionDao())
+                    return ScannerViewModel(repository = repo) as T
+                }
+            }
+        }
     }
 }

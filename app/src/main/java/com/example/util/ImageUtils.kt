@@ -94,4 +94,53 @@ object ImageUtils {
         }
         return scaled
     }
+
+    suspend fun saveLogThumbnail(context: Context, bitmap: Bitmap): String? = withContext(Dispatchers.IO) {
+        try {
+            val thumbsDir = File(context.filesDir, "log_thumbs").apply { mkdirs() }
+            val file = File(thumbsDir, "thumb_${UUID.randomUUID()}.jpg")
+            val maxThumbPx = 320
+            val longest = max(bitmap.width, bitmap.height)
+            val thumbBitmap = if (longest > maxThumbPx) {
+                val scale = maxThumbPx.toFloat() / longest.toFloat()
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width * scale).roundToInt().coerceAtLeast(1),
+                    (bitmap.height * scale).roundToInt().coerceAtLeast(1),
+                    true
+                )
+            } else {
+                bitmap
+            }
+            file.outputStream().use { out ->
+                thumbBitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            }
+            if (thumbBitmap != bitmap) {
+                thumbBitmap.recycle()
+            }
+            file.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun loadThumbnail(path: String?): Bitmap? = withContext(Dispatchers.IO) {
+        if (path.isNullOrBlank()) return@withContext null
+        try {
+            val file = File(path)
+            if (!file.exists()) return@withContext null
+            BitmapFactory.decodeFile(file.absolutePath)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    suspend fun deleteThumbnail(path: String?) = withContext(Dispatchers.IO) {
+        if (path.isNullOrBlank()) return@withContext
+        try {
+            File(path).delete()
+        } catch (_: Exception) {
+            // Ignore cleanup errors
+        }
+    }
 }
