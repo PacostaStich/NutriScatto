@@ -19,7 +19,6 @@
 - **Indice di Salubrità (0–100)** con indicatore circolare animato e **grado A–E** stile Nutri-Score
 - **Analisi qualitativa**: punti di forza, aspetti a cui prestare attenzione, ingredienti stimati, possibili allergeni, consiglio nutrizionale e alternativa più salutare
 - **Moltiplicatore di porzione interattivo** (`0.5x`, `1x`, `1.5x`, `2x`) con ricalcolo immediato di tutti i valori
-- **Note e tag rapidi opzionali** (*Fatto in casa*, *Senza zucchero*, *Integrale*, *Porzione piccola*) per affinare la stima
 - **Cronologia della sessione** per rivedere le analisi appena effettuate
 - **Layout adattivo** per smartphone, pieghevoli e tablet con supporto a tema chiaro e scuro
 
