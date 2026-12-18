@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,12 +25,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -42,13 +38,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,28 +66,16 @@ import com.example.ui.components.gradeColor
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScannerHomeScreen(
-    userNote: String,
-    selectedQuickTags: Set<String>,
     recentScans: List<FoodAnalysisResult>,
     bannerMessage: String?,
-    onNoteChange: (String) -> Unit,
-    onToggleQuickTag: (String) -> Unit,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
     onDismissBanner: () -> Unit
 ) {
-    val quickTagOptions = listOf(
-        stringResource(R.string.chip_homemade),
-        stringResource(R.string.chip_sugar_free),
-        stringResource(R.string.chip_whole_grain),
-        stringResource(R.string.chip_small_portion)
-    )
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing
@@ -132,16 +112,6 @@ fun ScannerHomeScreen(
                     HeroScannerCard(
                         onTakePhotoClick = onTakePhotoClick,
                         onPickGalleryClick = onPickGalleryClick
-                    )
-                }
-
-                item(key = "context_card") {
-                    OptionalContextCard(
-                        userNote = userNote,
-                        quickTags = quickTagOptions,
-                        selectedQuickTags = selectedQuickTags,
-                        onNoteChange = onNoteChange,
-                        onToggleQuickTag = onToggleQuickTag
                     )
                 }
 
@@ -313,7 +283,7 @@ private fun HeroScannerCard(
                     .height(216.dp)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_hero_food_scan_1797533447903),
+                    painter = painterResource(id = R.drawable.img_hero_food_scan_clean_1797606717831),
                     contentDescription = stringResource(R.string.cd_hero_banner),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -334,31 +304,8 @@ private fun HeroScannerCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(20.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.Bottom
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color.White.copy(alpha = 0.2f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.hero_badge),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White
-                            )
-                        }
-                    }
-
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = stringResource(R.string.hero_title),
@@ -428,108 +375,6 @@ private fun HeroScannerCard(
                     )
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun OptionalContextCard(
-    userNote: String,
-    quickTags: List<String>,
-    selectedQuickTags: Set<String>,
-    onNoteChange: (String) -> Unit,
-    onToggleQuickTag: (String) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.quick_context_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                quickTags.forEach { tag ->
-                    val selected = tag in selectedQuickTags
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onToggleQuickTag(tag) },
-                        label = {
-                            Text(
-                                text = tag,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        leadingIcon = if (selected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        ),
-                        modifier = Modifier.testTag("quick_tag_${tag.lowercase().replace(' ', '_')}")
-                    )
-                }
-            }
-
-            OutlinedTextField(
-                value = userNote,
-                onValueChange = onNoteChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("note_input"),
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                label = {
-                    Text(
-                        text = stringResource(R.string.note_input_label),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                },
-                placeholder = {
-                    Text(
-                        text = stringResource(R.string.note_input_placeholder),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                trailingIcon = if (userNote.isNotEmpty()) {
-                    {
-                        IconButton(
-                            onClick = { onNoteChange("") },
-                            modifier = Modifier.testTag("clear_note_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = stringResource(R.string.cd_clear_note),
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                } else null,
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                )
-            )
         }
     }
 }

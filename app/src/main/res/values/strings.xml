@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">NutriScatto</string>
     <string name="app_tagline">Analisi nutrizionale da foto</string>
-    <string name="hero_badge">Scansione Istantanea</string>
     <string name="hero_title">Scopri cosa c\'è nel tuo piatto o bicchiere</string>
     <string name="hero_subtitle">Scatta una foto o carica un\'immagine per stimare calorie, macronutrienti e salubrità.</string>
     <string name="action_take_photo">Scatta foto</string>
@@ -11,13 +10,6 @@
     <string name="action_cancel">Annulla</string>
     <string name="action_back">Indietro</string>
     <string name="action_close">Chiudi</string>
-    <string name="note_input_label">Nota opzionale (es. 250 ml, senza zucchero)</string>
-    <string name="note_input_placeholder">Aggiungi dettagli su porzione o ingredienti…</string>
-    <string name="quick_context_title">Dettagli rapidi opzionali</string>
-    <string name="chip_homemade">Fatto in casa</string>
-    <string name="chip_sugar_free">Senza zucchero</string>
-    <string name="chip_whole_grain">Integrale</string>
-    <string name="chip_small_portion">Porzione piccola</string>
     <string name="recent_scans_title">Analisi recenti</string>
     <string name="recent_scans_count">%1$d analizzati</string>
     <string name="how_it_works_title">Come funziona</string>
@@ -65,6 +57,5 @@
     <string name="cd_camera_icon">Fotocamera</string>
     <string name="cd_gallery_icon">Galleria foto</string>
     <string name="cd_back_icon">Torna alla schermata iniziale</string>
-    <string name="cd_clear_note">Cancella nota</string>
     <string name="cd_delete_scan">Rimuovi dalla cronologia</string>
 </resources>

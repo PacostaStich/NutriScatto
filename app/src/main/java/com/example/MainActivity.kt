@@ -57,8 +57,6 @@ private fun NutriScattoApp(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
-    val userNote by viewModel.userNote.collectAsStateWithLifecycle()
-    val selectedQuickTags by viewModel.selectedQuickTags.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
@@ -139,12 +137,8 @@ private fun NutriScattoApp(
     when (val state = uiState) {
         is ScannerUiState.Idle -> {
             ScannerHomeScreen(
-                userNote = userNote,
-                selectedQuickTags = selectedQuickTags,
                 recentScans = recentScans,
                 bannerMessage = bannerMessage,
-                onNoteChange = viewModel::updateUserNote,
-                onToggleQuickTag = viewModel::toggleQuickTag,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
                 onOpenRecentScan = viewModel::openRecentScan,

@@ -30,27 +30,11 @@ class ScannerViewModel(
     private val _recentScans = MutableStateFlow<List<FoodAnalysisResult>>(emptyList())
     val recentScans: StateFlow<List<FoodAnalysisResult>> = _recentScans.asStateFlow()
 
-    private val _userNote = MutableStateFlow("")
-    val userNote: StateFlow<String> = _userNote.asStateFlow()
-
-    private val _selectedQuickTags = MutableStateFlow<Set<String>>(emptySet())
-    val selectedQuickTags: StateFlow<Set<String>> = _selectedQuickTags.asStateFlow()
-
     private val _bannerMessage = MutableStateFlow<String?>(null)
     val bannerMessage: StateFlow<String?> = _bannerMessage.asStateFlow()
 
     private var lastAnalyzedBitmap: Bitmap? = null
     private var analysisJob: Job? = null
-
-    fun updateUserNote(note: String) {
-        _userNote.value = note
-    }
-
-    fun toggleQuickTag(tag: String) {
-        _selectedQuickTags.update { current ->
-            if (tag in current) current - tag else current + tag
-        }
-    }
 
     fun showBannerMessage(message: String) {
         _bannerMessage.value = message
@@ -66,11 +50,9 @@ class ScannerViewModel(
         _bannerMessage.value = null
         _uiState.value = ScannerUiState.Analyzing(previewBitmap = bitmap)
 
-        val combinedNote = buildCombinedNote()
-
         analysisJob = viewModelScope.launch {
             try {
-                when (val outcome = analyzer.analyzeFoodImage(bitmap, combinedNote)) {
+                when (val outcome = analyzer.analyzeFoodImage(bitmap)) {
                     is FoodAnalysisOutcome.ValidFood -> {
                         val result = outcome.result
                         _recentScans.update { current ->
@@ -141,14 +123,5 @@ class ScannerViewModel(
         analysisJob?.cancel()
         analysisJob = null
         _uiState.value = ScannerUiState.Idle
-    }
-
-    private fun buildCombinedNote(): String {
-        val parts = buildList {
-            _selectedQuickTags.value.forEach { add(it) }
-            val typed = _userNote.value.trim()
-            if (typed.isNotEmpty()) add(typed)
-        }
-        return parts.joinToString(", ")
     }
 }

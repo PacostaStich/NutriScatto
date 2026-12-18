@@ -230,17 +230,11 @@ class FoodNutritionAnalyzer {
     }
 
     suspend fun analyzeFoodImage(
-        bitmap: Bitmap,
-        userNote: String
+        bitmap: Bitmap
     ): FoodAnalysisOutcome {
         val promptContent = content {
             image(bitmap)
-            val noteText = userNote.trim()
-            if (noteText.isNotEmpty()) {
-                text("Analizza questo alimento o bevanda. Dettagli aggiunti dall'utente: $noteText")
-            } else {
-                text("Analizza questo alimento o bevanda, stima porzione, calorie, valori nutrizionali e indice di salubrità.")
-            }
+            text("Analizza questo alimento o bevanda, stima porzione, calorie, valori nutrizionali e indice di salubrità.")
         }
 
         val rawJson = runWithFallback { model ->
