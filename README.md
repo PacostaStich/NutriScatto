@@ -21,6 +21,7 @@
 - **Moltiplicatore di porzione interattivo** (`0.5x`, `1x`, `1.5x`, `2x`) con ricalcolo immediato di tutti i valori
 - **Diario alimentare persistente**: salvataggio locale dei pasti su database Room con riepilogo giornaliero, navigazione tra i giorni e impatto in tempo reale sull'obiettivo nei risultati
 - **Obiettivi giornalieri personalizzabili**: calcolo guidato del fabbisogno (formula Mifflin-St Jeor) e modifica manuale di calorie e macronutrienti
+- **Idratazione e promemoria**: contatore giornaliero dei bicchieri d'acqua con obiettivo personalizzabile e notifiche periodiche opzionali (WorkManager) con fascia silenziosa notturna
 - **Cronologia della sessione** per rivedere le analisi appena effettuate
 - **Layout adattivo** per smartphone, pieghevoli e tablet con supporto a tema chiaro e scuro
 
@@ -31,7 +32,8 @@
 - **Linguaggio**: Kotlin + Coroutines & StateFlow
 - **UI**: Jetpack Compose + Material Design 3 (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`)
 - **Architettura**: MVVM (`ScannerViewModel` + `FoodNutritionAnalyzer`)
-- **Database locale**: Room + KSP (`NutritionDatabase` + `NutritionLogRepository`) per diario alimentare e obiettivi giornalieri
+- **Database locale**: Room + KSP (`NutritionDatabase` + `NutritionLogRepository`) per diario alimentare, obiettivi giornalieri e idratazione
+- **Attività in background**: WorkManager (`HydrationReminderManager`) per i promemoria periodici dell'acqua
 - **Intelligenza Artificiale**: Firebase AI Logic (Gemini multimodale con schema JSON strutturato e streaming) + Firebase App Check
 - **Fotocamera & Galleria**: `ActivityResultContracts.TakePicture` con `FileProvider` e Android Photo Picker (`PickVisualMedia`) senza permessi di archiviazione invasivi
 

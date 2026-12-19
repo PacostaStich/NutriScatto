@@ -2,6 +2,16 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.2.0] - 2026-12-19
+
+### Nuove Funzionalità
+- **Monitoraggio dell'idratazione giornaliera**: contatore rapido dei bicchieri d'acqua (~250 ml ciascuno) con obiettivo personalizzabile, riepilogo in litri e persistenza locale su database Room (`daily_hydration`, migrazione automatica v1 → v2).
+- **Promemoria per bere acqua (opzionali)**: notifiche periodiche gestite tramite WorkManager con frequenza configurabile (*30 min*, *1 ora*, *2 ore*, *3 ore*, *4 ore*), sospensione automatica nelle ore notturne (*23:00–07:00*) o a obiettivo giornaliero raggiunto e richiesta del permesso `POST_NOTIFICATIONS`.
+
+### Miglioramenti UX e Interfaccia
+- **Hero card e tema rinnovati**: introdotto un gradiente editoriale al posto dell'immagine statica della hero card e nuova palette semantica per l'idratazione in tema chiaro e scuro.
+- **Scorrimento più curato**: aggiunto l'effetto di sfumatura progressiva ai bordi (`ScrollEdgeFade`) nelle schermate scorrevoli.
+
 ## [v1.1.0] - 2026-12-18
 
 ### Nuove Funzionalità
