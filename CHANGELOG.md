@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.2.1] - 2026-12-19
+
+### Nuove Funzionalità
+- **Promemoria mattutino per cibi e bevande**: notifica giornaliera gestita tramite WorkManager (circa alle *07:00* nei giorni feriali e circa alle *09:00* nel weekend) per ricordarti di registrare cibi e bevande.
+- **Richiesta notifiche al primo avvio**: nuova finestra di benvenuto alla prima apertura che spiega quali notifiche invia l'app (promemoria mattutino e promemoria acqua opzionale) e richiede il permesso `POST_NOTIFICATIONS`.
+
+### Miglioramenti UX e Interfaccia
+- **Flusso permessi più pulito**: rimossa la richiesta del permesso notifiche dalla schermata *Obiettivi giornalieri*; se le notifiche sono disattivate, lo switch mostra un avviso per abilitarle dalle impostazioni del dispositivo.
+
+### Nota importante sull'aggiornamento
+- Questa versione è firmata con una **nuova chiave crittografica**: **non è possibile aggiornare direttamente** da `v1.2.0` o versioni precedenti. È necessario disinstallare la vecchia versione prima di installare `v1.2.1`.
+
 ## [v1.2.0] - 2026-12-19
 
 ### Nuove Funzionalità
