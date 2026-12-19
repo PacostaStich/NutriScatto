@@ -61,6 +61,7 @@ private fun NutriScattoApp() {
     val dailyGoal by viewModel.dailyGoal.collectAsStateWithLifecycle()
     val selectedDateKey by viewModel.selectedDateKey.collectAsStateWithLifecycle()
     val selectedDateTotals by viewModel.selectedDateTotals.collectAsStateWithLifecycle()
+    val selectedDateWaterGlasses by viewModel.selectedDateWaterGlasses.collectAsStateWithLifecycle()
     val diaryEntries by viewModel.selectedDateEntries.collectAsStateWithLifecycle()
     val todayTotals by viewModel.todayTotals.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
@@ -147,12 +148,15 @@ private fun NutriScattoApp() {
                 dailyGoal = dailyGoal,
                 selectedDateKey = selectedDateKey,
                 selectedDateTotals = selectedDateTotals,
+                waterGlasses = selectedDateWaterGlasses,
                 diaryEntries = diaryEntries,
                 recentScans = recentScans,
                 bannerMessage = bannerMessage,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
                 onEditGoalClick = viewModel::openGoalSettings,
+                onAddWaterGlass = { viewModel.adjustSelectedDayWater(1) },
+                onRemoveWaterGlass = { viewModel.adjustSelectedDayWater(-1) },
                 onPrevDayClick = { viewModel.shiftSelectedDay(-1) },
                 onNextDayClick = { viewModel.shiftSelectedDay(1) },
                 onRemoveDiaryEntry = viewModel::removeDiaryEntry,

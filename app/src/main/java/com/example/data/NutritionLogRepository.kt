@@ -6,6 +6,9 @@ import com.example.model.BiologicalSex
 import com.example.model.DailyGoal
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
+import com.example.model.MAX_DAILY_WATER_GLASSES
+import com.example.model.MAX_WATER_GLASSES_TARGET
+import com.example.model.MIN_WATER_GLASSES_TARGET
 import com.example.model.NutriGrade
 import com.example.model.WeightGoal
 import com.example.util.DateUtils
@@ -28,6 +31,12 @@ class NutritionLogRepository(
                 proteinTargetGrams = entity.proteinTargetGrams,
                 carbsTargetGrams = entity.carbsTargetGrams,
                 fatTargetGrams = entity.fatTargetGrams,
+                waterGlassesTarget = entity.waterGlassesTarget.coerceIn(
+                    MIN_WATER_GLASSES_TARGET,
+                    MAX_WATER_GLASSES_TARGET
+                ),
+                hydrationReminderEnabled = entity.hydrationReminderEnabled,
+                hydrationReminderIntervalMinutes = entity.hydrationReminderIntervalMinutes.coerceAtLeast(15),
                 isCustomized = entity.isCustomized,
                 sex = BiologicalSex.fromName(entity.sex),
                 ageYears = entity.ageYears,
@@ -61,6 +70,23 @@ class NutritionLogRepository(
             }
         }
 
+    fun observeWaterGlassesForDate(dateKey: String): Flow<Int> =
+        dao.observeHydrationForDate(dateKey).map { entity ->
+            (entity?.glassesCount ?: 0).coerceIn(0, MAX_DAILY_WATER_GLASSES)
+        }
+
+    suspend fun adjustWaterGlasses(dateKey: String, delta: Int) {
+        val current = dao.getHydrationForDateOnce(dateKey)?.glassesCount ?: 0
+        val updated = (current + delta).coerceIn(0, MAX_DAILY_WATER_GLASSES)
+        dao.upsertHydration(
+            DailyHydrationEntity(
+                dateKey = dateKey,
+                glassesCount = updated,
+                updatedAtMs = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun saveDailyGoal(goal: DailyGoal) {
         dao.upsertDailyGoal(
             DailyGoalEntity(
@@ -75,7 +101,13 @@ class NutritionLogRepository(
                 weightKg = goal.weightKg,
                 heightCm = goal.heightCm,
                 activityLevel = goal.activityLevel.name,
-                weightGoal = goal.weightGoal.name
+                weightGoal = goal.weightGoal.name,
+                waterGlassesTarget = goal.waterGlassesTarget.coerceIn(
+                    MIN_WATER_GLASSES_TARGET,
+                    MAX_WATER_GLASSES_TARGET
+                ),
+                hydrationReminderEnabled = goal.hydrationReminderEnabled,
+                hydrationReminderIntervalMinutes = goal.hydrationReminderIntervalMinutes.coerceAtLeast(15)
             )
         )
     }

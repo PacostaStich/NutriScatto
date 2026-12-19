@@ -23,12 +23,19 @@ data class NutriSemanticColors(
     val protein: Color,
     val carbs: Color,
     val fat: Color,
+    val water: Color,
+    val waterSurface: Color,
+    val onWaterSurface: Color,
     val positiveSurface: Color,
     val onPositiveSurface: Color,
     val cautionSurface: Color,
     val onCautionSurface: Color,
     val heroScrimStart: Color,
-    val heroScrimEnd: Color
+    val heroScrimEnd: Color,
+    val heroCanopyStart: Color,
+    val heroCanopyEnd: Color,
+    val heroAccentPrimary: Color,
+    val heroAccentWarm: Color
 )
 
 private val LightSemanticColors = NutriSemanticColors(
@@ -40,12 +47,19 @@ private val LightSemanticColors = NutriSemanticColors(
     protein = ProteinTealLight,
     carbs = CarbsAmberLight,
     fat = FatRoseLight,
+    water = WaterBlueLight,
+    waterSurface = WaterSurfaceLight,
+    onWaterSurface = OnWaterSurfaceLight,
     positiveSurface = Color(0xFFE3F2EA),
     onPositiveSurface = Color(0xFF0E3D26),
     cautionSurface = Color(0xFFFFEFE3),
     onCautionSurface = Color(0xFF5A2506),
     heroScrimStart = Color(0xCC122B21),
-    heroScrimEnd = Color(0x33122B21)
+    heroScrimEnd = Color(0x33122B21),
+    heroCanopyStart = HeroCanopyStartLight,
+    heroCanopyEnd = HeroCanopyEndLight,
+    heroAccentPrimary = HeroHighlightMint,
+    heroAccentWarm = HeroHighlightApricot
 )
 
 private val DarkSemanticColors = NutriSemanticColors(
@@ -57,12 +71,19 @@ private val DarkSemanticColors = NutriSemanticColors(
     protein = ProteinTealDark,
     carbs = CarbsAmberDark,
     fat = FatRoseDark,
+    water = WaterBlueDark,
+    waterSurface = WaterSurfaceDark,
+    onWaterSurface = OnWaterSurfaceDark,
     positiveSurface = Color(0xFF143525),
     onPositiveSurface = Color(0xFFBDECD2),
     cautionSurface = Color(0xFF3E2212),
     onCautionSurface = Color(0xFFFFD8BD),
     heroScrimStart = Color(0xDD0B1712),
-    heroScrimEnd = Color(0x4D0B1712)
+    heroScrimEnd = Color(0x4D0B1712),
+    heroCanopyStart = HeroCanopyStartDark,
+    heroCanopyEnd = HeroCanopyEndDark,
+    heroAccentPrimary = HeroHighlightMint,
+    heroAccentWarm = HeroHighlightApricot
 )
 
 val LocalNutriSemanticColors = staticCompositionLocalOf { LightSemanticColors }

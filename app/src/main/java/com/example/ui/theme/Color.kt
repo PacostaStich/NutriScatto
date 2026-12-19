@@ -82,3 +82,20 @@ val FatRoseLight = Color(0xFFC24F45)
 val ProteinTealDark = Color(0xFF5FD3C4)
 val CarbsAmberDark = Color(0xFFF3B45A)
 val FatRoseDark = Color(0xFFF28B82)
+
+// Semantic Hydration Palette
+val WaterBlueLight = Color(0xFF1A73A7)
+val WaterSurfaceLight = Color(0xFFE3F2FA)
+val OnWaterSurfaceLight = Color(0xFF0A334E)
+
+val WaterBlueDark = Color(0xFF68C3F5)
+val WaterSurfaceDark = Color(0xFF122C3C)
+val OnWaterSurfaceDark = Color(0xFFC5E8FA)
+
+// Non-image Hero Editorial Gradient Palette
+val HeroCanopyStartLight = Color(0xFF194233)
+val HeroCanopyEndLight = Color(0xFF2B674F)
+val HeroCanopyStartDark = Color(0xFF132E23)
+val HeroCanopyEndDark = Color(0xFF1F4B3A)
+val HeroHighlightMint = Color(0xFFA7E3C5)
+val HeroHighlightApricot = Color(0xFFFFC8A2)

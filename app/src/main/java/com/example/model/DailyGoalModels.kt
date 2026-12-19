@@ -35,11 +35,33 @@ enum class WeightGoal(val calorieDelta: Int, val proteinPerKg: Double, val fatSh
     }
 }
 
+const val WATER_GLASS_ML = 250
+const val DEFAULT_WATER_GLASSES_TARGET = 8
+const val MIN_WATER_GLASSES_TARGET = 1
+const val MAX_WATER_GLASSES_TARGET = 20
+const val MAX_DAILY_WATER_GLASSES = 30
+
+enum class HydrationReminderInterval(val minutes: Int) {
+    THIRTY_MIN(30),
+    ONE_HOUR(60),
+    TWO_HOURS(120),
+    THREE_HOURS(180),
+    FOUR_HOURS(240);
+
+    companion object {
+        fun fromMinutes(minutes: Int): HydrationReminderInterval =
+            entries.firstOrNull { it.minutes == minutes } ?: TWO_HOURS
+    }
+}
+
 data class DailyGoal(
     val caloriesTarget: Int = 2000,
     val proteinTargetGrams: Int = 125,
     val carbsTargetGrams: Int = 225,
     val fatTargetGrams: Int = 67,
+    val waterGlassesTarget: Int = DEFAULT_WATER_GLASSES_TARGET,
+    val hydrationReminderEnabled: Boolean = false,
+    val hydrationReminderIntervalMinutes: Int = HydrationReminderInterval.TWO_HOURS.minutes,
     val isCustomized: Boolean = false,
     val sex: BiologicalSex = BiologicalSex.FEMALE,
     val ageYears: Int = 30,
@@ -53,12 +75,13 @@ data class CalculatedGoalTargets(
     val caloriesTarget: Int,
     val proteinTargetGrams: Int,
     val carbsTargetGrams: Int,
-    val fatTargetGrams: Int
+    val fatTargetGrams: Int,
+    val waterGlassesTarget: Int
 )
 
 object GoalCalculator {
     /**
-     * Mifflin-St Jeor equation for daily energy & balanced macro targets.
+     * Mifflin-St Jeor equation for daily energy, balanced macro & hydration targets.
      */
     fun calculate(
         sex: BiologicalSex,
@@ -85,11 +108,23 @@ object GoalCalculator {
         val remainingKcal = (targetKcal - proteinGrams * 4 - fatGrams * 9).coerceAtLeast(120)
         val carbsGrams = (remainingKcal / 4.0).roundToInt()
 
+        val activityWaterBonusMl = when (activityLevel) {
+            ActivityLevel.SEDENTARY -> 0.0
+            ActivityLevel.LIGHT -> 200.0
+            ActivityLevel.MODERATE -> 450.0
+            ActivityLevel.ACTIVE -> 700.0
+        }
+        val suggestedMl = weightKg * 33.0 + activityWaterBonusMl
+        val waterGlasses = (suggestedMl / WATER_GLASS_ML.toDouble())
+            .roundToInt()
+            .coerceIn(6, 14)
+
         return CalculatedGoalTargets(
             caloriesTarget = targetKcal,
             proteinTargetGrams = proteinGrams,
             carbsTargetGrams = carbsGrams,
-            fatTargetGrams = fatGrams
+            fatTargetGrams = fatGrams,
+            waterGlassesTarget = waterGlasses
         )
     }
 }

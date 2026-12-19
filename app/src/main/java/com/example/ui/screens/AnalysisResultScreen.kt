@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -82,6 +83,7 @@ import com.example.ui.components.MacroDistributionBar
 import com.example.ui.components.NutriGradeStrip
 import com.example.ui.components.formatGrams
 import com.example.ui.components.gradeColor
+import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 import kotlin.math.roundToInt
@@ -203,6 +205,8 @@ fun AnalysisResultScreen(
             val isWide = maxWidth >= 700.dp
 
             if (isWide) {
+                val leftListState = rememberLazyListState()
+                val rightListState = rememberLazyListState()
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -210,7 +214,14 @@ fun AnalysisResultScreen(
                     horizontalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
                     LazyColumn(
-                        modifier = Modifier.weight(1f),
+                        state = leftListState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScrollEdgeFade(
+                                listState = leftListState,
+                                topFadeHeight = 28.dp,
+                                bottomFadeHeight = 32.dp
+                            ),
                         contentPadding = PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -243,7 +254,14 @@ fun AnalysisResultScreen(
                     }
 
                     LazyColumn(
-                        modifier = Modifier.weight(1.1f),
+                        state = rightListState,
+                        modifier = Modifier
+                            .weight(1.1f)
+                            .verticalScrollEdgeFade(
+                                listState = rightListState,
+                                topFadeHeight = 28.dp,
+                                bottomFadeHeight = 32.dp
+                            ),
                         contentPadding = PaddingValues(vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
@@ -277,14 +295,21 @@ fun AnalysisResultScreen(
                     }
                 }
             } else {
+                val compactListState = rememberLazyListState()
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     LazyColumn(
+                        state = compactListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .widthIn(max = 640.dp),
+                            .widthIn(max = 640.dp)
+                            .verticalScrollEdgeFade(
+                                listState = compactListState,
+                                topFadeHeight = 28.dp,
+                                bottomFadeHeight = 32.dp
+                            ),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {

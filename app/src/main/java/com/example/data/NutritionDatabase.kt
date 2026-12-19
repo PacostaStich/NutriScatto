@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "daily_goals")
@@ -25,7 +27,10 @@ data class DailyGoalEntity(
     val weightKg: Double,
     val heightCm: Int,
     val activityLevel: String,
-    val weightGoal: String
+    val weightGoal: String,
+    val waterGlassesTarget: Int = 8,
+    val hydrationReminderEnabled: Boolean = false,
+    val hydrationReminderIntervalMinutes: Int = 120
 )
 
 @Entity(tableName = "food_log_entries")
@@ -46,11 +51,21 @@ data class FoodLogEntryEntity(
     val thumbnailPath: String?
 )
 
+@Entity(tableName = "daily_hydration")
+data class DailyHydrationEntity(
+    @PrimaryKey val dateKey: String,
+    val glassesCount: Int,
+    val updatedAtMs: Long
+)
+
 @Dao
 interface NutritionDao {
 
     @Query("SELECT * FROM daily_goals WHERE id = 1 LIMIT 1")
     fun observeDailyGoal(): Flow<DailyGoalEntity?>
+
+    @Query("SELECT * FROM daily_goals WHERE id = 1 LIMIT 1")
+    suspend fun getDailyGoalOnce(): DailyGoalEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDailyGoal(entity: DailyGoalEntity)
@@ -77,11 +92,24 @@ interface NutritionDao {
 
     @Query("DELETE FROM food_log_entries WHERE id = :id")
     suspend fun deleteEntryById(id: Long)
+
+    @Query("SELECT * FROM daily_hydration WHERE dateKey = :dateKey LIMIT 1")
+    fun observeHydrationForDate(dateKey: String): Flow<DailyHydrationEntity?>
+
+    @Query("SELECT * FROM daily_hydration WHERE dateKey = :dateKey LIMIT 1")
+    suspend fun getHydrationForDateOnce(dateKey: String): DailyHydrationEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertHydration(entity: DailyHydrationEntity)
 }
 
 @Database(
-    entities = [DailyGoalEntity::class, FoodLogEntryEntity::class],
-    version = 1,
+    entities = [
+        DailyGoalEntity::class,
+        FoodLogEntryEntity::class,
+        DailyHydrationEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class NutriScattoDatabase : RoomDatabase() {
@@ -91,13 +119,34 @@ abstract class NutriScattoDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: NutriScattoDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE daily_goals ADD COLUMN waterGlassesTarget INTEGER NOT NULL DEFAULT 8")
+                db.execSQL("ALTER TABLE daily_goals ADD COLUMN hydrationReminderEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE daily_goals ADD COLUMN hydrationReminderIntervalMinutes INTEGER NOT NULL DEFAULT 120")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_hydration` (
+                        `dateKey` TEXT NOT NULL,
+                        `glassesCount` INTEGER NOT NULL,
+                        `updatedAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`dateKey`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): NutriScattoDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     NutriScattoDatabase::class.java,
                     "nutriscatto_local.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

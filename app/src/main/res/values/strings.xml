@@ -51,7 +51,6 @@
     <string name="error_camera_permission">Per scattare una foto è necessario consentire l\'accesso alla fotocamera. Puoi comunque scegliere un\'immagine dalla galleria.</string>
     <string name="error_camera_unavailable">Fotocamera non disponibile su questo dispositivo. Prova a scegliere una foto dalla galleria.</string>
     <string name="error_image_load">Impossibile leggere l\'immagine selezionata. Riprova con un\'altra foto.</string>
-    <string name="cd_hero_banner">Immagine illustrativa di una ciotola salutare mediterranea con bevanda fresca</string>
     <string name="cd_captured_food">Fotografia dell\'alimento o della bevanda analizzata</string>
     <string name="cd_camera_icon">Fotocamera</string>
     <string name="cd_gallery_icon">Galleria foto</string>
@@ -121,7 +120,6 @@
     <string name="goal_protein_input">Proteine (g)</string>
     <string name="goal_carbs_input">Carboidrati (g)</string>
     <string name="goal_fat_input">Grassi (g)</string>
-    <string name="goal_macro_kcal_hint">Totale dai macro: %1$d kcal (%2$d%% P • %3$d%% C • %4$d%% G)</string>
     <string name="goal_validation_error">Inserisci valori numerici validi (es. calorie tra 800 e 8000 kcal).</string>
     <string name="goal_guided_validation_error">Controlla età (14–100), peso (30–250 kg) e altezza (120–230 cm).</string>
     <string name="action_save_goals">Salva obiettivi</string>
@@ -134,4 +132,38 @@
     <string name="credits_github_url" translatable="false">https://github.com/PacostaStichh</string>
     <string name="cd_expand_credits">Espandi sezione Crediti</string>
     <string name="cd_collapse_credits">Comprimi sezione Crediti</string>
+
+    <!-- Hydration Counter & Optional Reminders -->
+    <string name="hydration_title">Idratazione</string>
+    <string name="hydration_glasses_of">%1$d/%2$d bicchieri</string>
+    <string name="hydration_liters_plain">%1$s L</string>
+    <string name="hydration_liters_of">%1$s / %2$s L</string>
+    <string name="hydration_goal_reached">Obiettivo acqua raggiunto</string>
+    <string name="hydration_add_glass">Aggiungi un bicchiere</string>
+    <string name="hydration_remove_glass">Rimuovi un bicchiere</string>
+    <string name="hydration_reminder_active_short">Ogni %1$s</string>
+    <string name="hydration_settings_title">Idratazione e promemoria</string>
+    <string name="hydration_settings_subtitle">Imposta i bicchieri giornalieri e il promemoria opzionale.</string>
+    <string name="hydration_target_label">Obiettivo giornaliero</string>
+    <string name="hydration_target_single">1 bicchiere</string>
+    <string name="hydration_target_value">%1$d bicchieri</string>
+    <string name="hydration_target_liters_daily">%1$s L al giorno</string>
+    <string name="hydration_glass_unit_note">1 bicchiere ≈ 250 ml</string>
+    <string name="hydration_reminder_toggle_title">Promemoria per bere acqua</string>
+    <string name="hydration_reminder_toggle_subtitle">Opzionale: ricevi una notifica periodica durante il giorno.</string>
+    <string name="hydration_reminder_interval_label">Frequenza promemoria</string>
+    <string name="hydration_interval_30m">30 min</string>
+    <string name="hydration_interval_1h">1 ora</string>
+    <string name="hydration_interval_2h">2 ore</string>
+    <string name="hydration_interval_3h">3 ore</string>
+    <string name="hydration_interval_4h">4 ore</string>
+    <string name="hydration_reminder_quiet_note">Nessuna notifica nelle ore notturne (23:00–07:00) o quando hai già raggiunto l\'obiettivo di oggi.</string>
+    <string name="hydration_permission_denied">Per attivare il promemoria è necessario consentire le notifiche per NutriScatto.</string>
+    <string name="hydration_notification_channel_name">Promemoria idratazione</string>
+    <string name="hydration_notification_channel_desc">Notifiche opzionali per ricordarti di bere acqua durante la giornata.</string>
+    <string name="hydration_notification_title">È ora di bere un bicchiere d\'acqua</string>
+    <string name="hydration_notification_body">Sei a %1$d su %2$d bicchieri oggi. Prenditi una breve pausa per idratarti.</string>
+    <string name="cd_decrease_water_target">Diminuisci obiettivo bicchieri</string>
+    <string name="cd_increase_water_target">Aumenta obiettivo bicchieri</string>
+    <string name="cd_hydration_reminder_badge">Promemoria idratazione attivo, tocca per modificare</string>
 </resources>

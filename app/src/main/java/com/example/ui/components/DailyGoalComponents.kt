@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +71,7 @@ import kotlin.math.roundToInt
 fun DailyGoalDashboardCard(
     goal: DailyGoal,
     totals: DailyTotals,
+    waterGlasses: Int,
     isToday: Boolean,
     onEditGoalClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -142,27 +142,22 @@ fun DailyGoalDashboardCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                FilledTonalButton(
+                Surface(
                     onClick = onEditGoalClick,
                     modifier = Modifier
-                        .heightIn(min = 48.dp)
+                        .size(48.dp)
                         .testTag("edit_goal_button"),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Tune,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (goal.isCustomized) {
-                            stringResource(R.string.daily_goal_edit_cta)
-                        } else {
-                            stringResource(R.string.daily_goal_customize_cta)
-                        },
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Tune,
+                            contentDescription = stringResource(R.string.daily_goal_customize_cta),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
 
@@ -273,6 +268,11 @@ fun DailyGoalDashboardCard(
                     modifier = Modifier.weight(1f)
                 )
             }
+
+            HydrationDashboardMiniStrip(
+                waterGlasses = waterGlasses,
+                targetGlasses = goal.waterGlassesTarget
+            )
 
             if (!goal.isCustomized) {
                 Text(

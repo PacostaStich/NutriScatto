@@ -16,6 +16,7 @@ import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.ScannerUiState
 import com.example.util.DateUtils
+import com.example.util.HydrationReminderManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -35,6 +36,7 @@ private const val MAX_RECENT_SCANS = 15
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScannerViewModel(
+    private val appContext: Context,
     private val repository: NutritionLogRepository,
     private val analyzer: FoodNutritionAnalyzer = FoodNutritionAnalyzer()
 ) : ViewModel() {
@@ -64,6 +66,14 @@ class ScannerViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = emptyList()
+        )
+
+    val selectedDateWaterGlasses: StateFlow<Int> = _selectedDateKey
+        .flatMapLatest { dateKey -> repository.observeWaterGlassesForDate(dateKey) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
         )
 
     val selectedDateTotals: StateFlow<DailyTotals> = selectedDateEntries
@@ -113,8 +123,24 @@ class ScannerViewModel(
 
     fun saveDailyGoal(goal: DailyGoal) {
         viewModelScope.launch {
-            repository.saveDailyGoal(goal)
+            val effectiveReminderEnabled = goal.hydrationReminderEnabled &&
+                HydrationReminderManager.hasNotificationPermission(appContext)
+            val persistedGoal = goal.copy(hydrationReminderEnabled = effectiveReminderEnabled)
+            repository.saveDailyGoal(persistedGoal)
+            HydrationReminderManager.syncSchedule(
+                context = appContext,
+                enabled = persistedGoal.hydrationReminderEnabled,
+                intervalMinutes = persistedGoal.hydrationReminderIntervalMinutes
+            )
             _uiState.value = ScannerUiState.Idle
+        }
+    }
+
+    fun adjustSelectedDayWater(delta: Int) {
+        refreshTodayIfNeeded()
+        val targetDate = _selectedDateKey.value
+        viewModelScope.launch {
+            repository.adjustWaterGlasses(targetDate, delta)
         }
     }
 
@@ -278,7 +304,10 @@ class ScannerViewModel(
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
                     val db = NutriScattoDatabase.getInstance(appContext)
                     val repo = NutritionLogRepository(appContext, db.nutritionDao())
-                    return ScannerViewModel(repository = repo) as T
+                    return ScannerViewModel(
+                        appContext = appContext,
+                        repository = repo
+                    ) as T
                 }
             }
         }
