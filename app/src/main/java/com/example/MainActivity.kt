@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,13 +27,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
 import com.example.model.ScannerUiState
 import com.example.ui.ScannerViewModel
+import com.example.ui.components.NotificationOnboardingDialog
 import com.example.ui.screens.AnalysisResultScreen
 import com.example.ui.screens.AnalyzingScreen
 import com.example.ui.screens.FeedbackErrorScreen
 import com.example.ui.screens.GoalSettingsScreen
 import com.example.ui.screens.ScannerHomeScreen
 import com.example.ui.theme.NutriScattoTheme
+import com.example.util.HydrationReminderManager
 import com.example.util.ImageUtils
+import com.example.util.MorningReminderManager
+import com.example.util.NotificationPreferences
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -68,6 +74,29 @@ private fun NutriScattoApp() {
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var showNotificationOnboarding by rememberSaveable {
+        mutableStateOf(!NotificationPreferences.hasShownNotificationOnboarding(context))
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            NotificationPreferences.setMorningReminderEnabled(context, true)
+            MorningReminderManager.syncSchedule(context)
+        } else {
+            NotificationPreferences.setMorningReminderEnabled(context, false)
+            MorningReminderManager.cancel(context)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (NotificationPreferences.isMorningReminderEnabled(context) &&
+            HydrationReminderManager.hasNotificationPermission(context)
+        ) {
+            MorningReminderManager.ensureScheduled(context)
+        }
+    }
 
     fun decodeAndAnalyze(uri: Uri) {
         coroutineScope.launch {
@@ -224,5 +253,28 @@ private fun NutriScattoApp() {
                 onBackClick = viewModel::returnToScanner
             )
         }
+    }
+
+    if (showNotificationOnboarding) {
+        NotificationOnboardingDialog(
+            onEnableClick = {
+                NotificationPreferences.setNotificationOnboardingShown(context, true)
+                showNotificationOnboarding = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !HydrationReminderManager.hasNotificationPermission(context)
+                ) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    NotificationPreferences.setMorningReminderEnabled(context, true)
+                    MorningReminderManager.syncSchedule(context)
+                }
+            },
+            onSkipClick = {
+                NotificationPreferences.setNotificationOnboardingShown(context, true)
+                NotificationPreferences.setMorningReminderEnabled(context, false)
+                MorningReminderManager.cancel(context)
+                showNotificationOnboarding = false
+            }
+        )
     }
 }

@@ -1,10 +1,6 @@
 package com.example.ui.screens
 
-import android.Manifest
-import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,18 +134,6 @@ fun GoalSettingsScreen(
         mutableIntStateOf(currentGoal.hydrationReminderIntervalMinutes)
     }
     var notificationPermissionDenied by remember { mutableStateOf(false) }
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            hydrationReminderEnabled = true
-            notificationPermissionDenied = false
-        } else {
-            hydrationReminderEnabled = false
-            notificationPermissionDenied = true
-        }
-    }
 
     var guidedError by remember { mutableStateOf(false) }
     var manualError by remember { mutableStateOf(false) }
@@ -732,11 +716,9 @@ fun GoalSettingsScreen(
                                         } else if (HydrationReminderManager.hasNotificationPermission(context)) {
                                             hydrationReminderEnabled = true
                                             notificationPermissionDenied = false
-                                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                         } else {
-                                            hydrationReminderEnabled = true
-                                            notificationPermissionDenied = false
+                                            hydrationReminderEnabled = false
+                                            notificationPermissionDenied = true
                                         }
                                     },
                                     modifier = Modifier.testTag("hydration_reminder_switch")

@@ -158,7 +158,7 @@
     <string name="hydration_interval_3h">3 ore</string>
     <string name="hydration_interval_4h">4 ore</string>
     <string name="hydration_reminder_quiet_note">Nessuna notifica nelle ore notturne (23:00–07:00) o quando hai già raggiunto l\'obiettivo di oggi.</string>
-    <string name="hydration_permission_denied">Per attivare il promemoria è necessario consentire le notifiche per NutriScatto.</string>
+    <string name="hydration_permission_denied">Le notifiche sono disattivate per NutriScatto. Abilitale dalle impostazioni del dispositivo per attivare questo promemoria.</string>
     <string name="hydration_notification_channel_name">Promemoria idratazione</string>
     <string name="hydration_notification_channel_desc">Notifiche opzionali per ricordarti di bere acqua durante la giornata.</string>
     <string name="hydration_notification_title">È ora di bere un bicchiere d\'acqua</string>
@@ -166,4 +166,20 @@
     <string name="cd_decrease_water_target">Diminuisci obiettivo bicchieri</string>
     <string name="cd_increase_water_target">Aumenta obiettivo bicchieri</string>
     <string name="cd_hydration_reminder_badge">Promemoria idratazione attivo, tocca per modificare</string>
+
+    <!-- Morning Food & Drink Reminder -->
+    <string name="morning_notification_channel_name">Promemoria mattutino</string>
+    <string name="morning_notification_channel_desc">Notifica giornaliera al mattino (circa 7:00 nei giorni feriali e 9:00 nel weekend) per ricordarti di registrare cibi e bevande.</string>
+    <string name="morning_notification_title">Buongiorno! Registra i tuoi pasti</string>
+    <string name="morning_notification_body">Ricordati di registrare cibi e bevande di oggi su NutriScatto per tenere d\'occhio i tuoi obiettivi.</string>
+
+    <!-- First-Launch Notification Onboarding -->
+    <string name="notification_onboarding_title">Attiva le notifiche</string>
+    <string name="notification_onboarding_subtitle">NutriScatto può inviarti promemoria mirati per aiutarti a restare costante:</string>
+    <string name="notification_onboarding_morning_title">Promemoria mattutino</string>
+    <string name="notification_onboarding_morning_desc">Ogni mattina (circa alle 7:00 nei giorni feriali e alle 9:00 nel weekend) per ricordarti di registrare cibi e bevande.</string>
+    <string name="notification_onboarding_hydration_title">Promemoria acqua (opzionale)</string>
+    <string name="notification_onboarding_hydration_desc">Notifiche periodiche durante il giorno per raggiungere il tuo obiettivo di bicchieri d\'acqua, attivabili dagli obiettivi giornalieri.</string>
+    <string name="action_enable_notifications">Attiva notifiche</string>
+    <string name="action_not_now">Non ora</string>
 </resources>
