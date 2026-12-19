@@ -9,6 +9,13 @@
 
 ---
 
+<div align="center">
+  <a href="docs/media/nutriscatto-intro.mp4">
+    <img src="docs/media/nutriscatto-intro-preview.png" alt="NutriScatto — Video introduttivo" width="100%" />
+  </a>
+  <p><em>▶ <a href="docs/media/nutriscatto-intro.mp4">Guarda il video introduttivo (15s · 1080p 60fps)</a></em></p>
+</div>
+
 ## Panoramica
 
 **NutriScatto** è un'applicazione Android open source sviluppata in **Kotlin** e **Jetpack Compose** che permette di scattare una foto o selezionare un'immagine dalla galleria di qualsiasi cibo o bevanda per ottenere istantaneamente:
