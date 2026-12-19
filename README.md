@@ -10,7 +10,7 @@
 ---
 
 <div align="center">
-  <img src="docs/media/nutriscatto-intro.gif" alt="NutriScatto — Video introduttivo" width="100%" />
+  <img src="docs/media/nutriscatto-intro.webp" alt="NutriScatto — Video introduttivo" width="100%" />
   <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStichh/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps (MP4)</a></em></p>
 </div>
 
