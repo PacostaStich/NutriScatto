@@ -10,10 +10,8 @@
 ---
 
 <div align="center">
-  <a href="docs/media/nutriscatto-intro.mp4">
-    <img src="docs/media/nutriscatto-intro-preview.png" alt="NutriScatto — Video introduttivo" width="100%" />
-  </a>
-  <p><em>▶ <a href="docs/media/nutriscatto-intro.mp4">Guarda il video introduttivo (15s · 1080p 60fps)</a></em></p>
+  <img src="docs/media/nutriscatto-intro.gif" alt="NutriScatto — Video introduttivo" width="100%" />
+  <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStichh/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps (MP4)</a></em></p>
 </div>
 
 ## Panoramica
