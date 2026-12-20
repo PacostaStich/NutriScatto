@@ -193,10 +193,18 @@ class ScannerViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Food analysis failed", e)
+                val isAppCheckError =
+                    e.message.orEmpty().contains("app check", ignoreCase = true) ||
+                        e.localizedMessage.orEmpty().contains("app check", ignoreCase = true)
+                val userMessage = if (isAppCheckError) {
+                    "Verifica di sicurezza dell'app non riuscita (App Check). Controlla connessione e data/ora automatiche del dispositivo, poi riprova."
+                } else {
+                    e.localizedMessage?.takeIf { it.isNotBlank() }
+                        ?: "Si è verificato un errore durante l'analisi della foto."
+                }
                 _uiState.value = ScannerUiState.Error(
                     previewBitmap = bitmap,
-                    message = e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: "Si è verificato un errore durante l'analisi della foto."
+                    message = userMessage
                 )
             }
         }
