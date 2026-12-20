@@ -2,6 +2,11 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.2.2.2] - 2026-12-20
+
+### Miglioramenti UX e Interfaccia
+- **Ridimensionamento icona dell'app**: ridotta la scala del foreground dell'icona adattiva (e rigenerate le icone legacy) per rientrare correttamente nella safe zone di Android ed evitare ritagli o proporzioni eccessive su launcher come Samsung One UI.
+
 ## [v1.2.2.1] - 2026-12-20
 
 ### Miglioramenti UX e Affidabilità
