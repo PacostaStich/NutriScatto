@@ -152,11 +152,10 @@
     <string name="hydration_reminder_toggle_title">Promemoria per bere acqua</string>
     <string name="hydration_reminder_toggle_subtitle">Opzionale: ricevi una notifica periodica durante il giorno.</string>
     <string name="hydration_reminder_interval_label">Frequenza promemoria</string>
-    <string name="hydration_interval_30m">30 min</string>
-    <string name="hydration_interval_1h">1 ora</string>
     <string name="hydration_interval_2h">2 ore</string>
     <string name="hydration_interval_3h">3 ore</string>
     <string name="hydration_interval_4h">4 ore</string>
+    <string name="hydration_interval_6h">6 ore</string>
     <string name="hydration_reminder_quiet_note">Nessuna notifica nelle ore notturne (23:00–07:00) o quando hai già raggiunto l\'obiettivo di oggi.</string>
     <string name="hydration_permission_denied">Le notifiche sono disattivate per NutriScatto. Abilitale dalle impostazioni del dispositivo per attivare questo promemoria.</string>
     <string name="hydration_notification_channel_name">Promemoria idratazione</string>

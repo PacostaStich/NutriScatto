@@ -6,6 +6,7 @@ import com.example.model.BiologicalSex
 import com.example.model.DailyGoal
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
+import com.example.model.HydrationReminderInterval
 import com.example.model.MAX_DAILY_WATER_GLASSES
 import com.example.model.MAX_WATER_GLASSES_TARGET
 import com.example.model.MIN_WATER_GLASSES_TARGET
@@ -23,29 +24,34 @@ class NutritionLogRepository(
 ) {
 
     val dailyGoalFlow: Flow<DailyGoal> = dao.observeDailyGoal().map { entity ->
-        if (entity == null) {
-            DailyGoal()
-        } else {
-            DailyGoal(
-                caloriesTarget = entity.caloriesTarget,
-                proteinTargetGrams = entity.proteinTargetGrams,
-                carbsTargetGrams = entity.carbsTargetGrams,
-                fatTargetGrams = entity.fatTargetGrams,
-                waterGlassesTarget = entity.waterGlassesTarget.coerceIn(
-                    MIN_WATER_GLASSES_TARGET,
-                    MAX_WATER_GLASSES_TARGET
-                ),
-                hydrationReminderEnabled = entity.hydrationReminderEnabled,
-                hydrationReminderIntervalMinutes = entity.hydrationReminderIntervalMinutes.coerceAtLeast(15),
-                isCustomized = entity.isCustomized,
-                sex = BiologicalSex.fromName(entity.sex),
-                ageYears = entity.ageYears,
-                weightKg = entity.weightKg,
-                heightCm = entity.heightCm,
-                activityLevel = ActivityLevel.fromName(entity.activityLevel),
-                weightGoal = WeightGoal.fromName(entity.weightGoal)
-            )
-        }
+        entity.toDailyGoal()
+    }
+
+    suspend fun getDailyGoalOnce(): DailyGoal = dao.getDailyGoalOnce().toDailyGoal()
+
+    private fun DailyGoalEntity?.toDailyGoal(): DailyGoal {
+        val entity = this ?: return DailyGoal()
+        return DailyGoal(
+            caloriesTarget = entity.caloriesTarget,
+            proteinTargetGrams = entity.proteinTargetGrams,
+            carbsTargetGrams = entity.carbsTargetGrams,
+            fatTargetGrams = entity.fatTargetGrams,
+            waterGlassesTarget = entity.waterGlassesTarget.coerceIn(
+                MIN_WATER_GLASSES_TARGET,
+                MAX_WATER_GLASSES_TARGET
+            ),
+            hydrationReminderEnabled = entity.hydrationReminderEnabled,
+            hydrationReminderIntervalMinutes = HydrationReminderInterval
+                .fromMinutes(entity.hydrationReminderIntervalMinutes)
+                .minutes,
+            isCustomized = entity.isCustomized,
+            sex = BiologicalSex.fromName(entity.sex),
+            ageYears = entity.ageYears,
+            weightKg = entity.weightKg,
+            heightCm = entity.heightCm,
+            activityLevel = ActivityLevel.fromName(entity.activityLevel),
+            weightGoal = WeightGoal.fromName(entity.weightGoal)
+        )
     }
 
     fun observeEntriesForDate(dateKey: String): Flow<List<FoodLogEntry>> =
@@ -107,7 +113,9 @@ class NutritionLogRepository(
                     MAX_WATER_GLASSES_TARGET
                 ),
                 hydrationReminderEnabled = goal.hydrationReminderEnabled,
-                hydrationReminderIntervalMinutes = goal.hydrationReminderIntervalMinutes.coerceAtLeast(15)
+                hydrationReminderIntervalMinutes = HydrationReminderInterval
+                    .fromMinutes(goal.hydrationReminderIntervalMinutes)
+                    .minutes
             )
         )
     }

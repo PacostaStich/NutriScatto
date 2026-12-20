@@ -30,7 +30,7 @@ data class DailyGoalEntity(
     val weightGoal: String,
     val waterGlassesTarget: Int = 8,
     val hydrationReminderEnabled: Boolean = false,
-    val hydrationReminderIntervalMinutes: Int = 120
+    val hydrationReminderIntervalMinutes: Int = 180
 )
 
 @Entity(tableName = "food_log_entries")

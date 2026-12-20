@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.2.2.1] - 2026-12-20
+
+### Miglioramenti UX e Affidabilità
+- **Notifiche meno frequenti**: rimossi i preset troppo ravvicinati (*30 min* e *1 ora*) per i promemoria dell'acqua. Nuove opzioni disponibili: *2 ore*, *3 ore* (nuovo valore predefinito), *4 ore* e *6 ore*.
+- **Protezione anti-raffica per WorkManager**: aggiunta una finestra di flessibilità (`15 min`) e un controllo di cooldown sull'ultimo invio effettivo per evitare notifiche ravvicinate (~1 ora).
+- **Migrazione automatica delle pianificazioni**: all'avvio dell'app gli utenti con versioni precedenti ricevono automaticamente l'aggiornamento della pianificazione dei promemoria (eventuali impostazioni da 30/60 min passano a 3 ore).
+
 ## [v1.2.2] - 2026-12-20
 
 ### Miglioramenti UX e Interfaccia

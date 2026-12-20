@@ -63,11 +63,10 @@ fun formatWaterLitersItalian(glasses: Int): String {
 @Composable
 fun hydrationIntervalLabel(intervalMinutes: Int): String {
     return when (HydrationReminderInterval.fromMinutes(intervalMinutes)) {
-        HydrationReminderInterval.THIRTY_MIN -> stringResource(R.string.hydration_interval_30m)
-        HydrationReminderInterval.ONE_HOUR -> stringResource(R.string.hydration_interval_1h)
         HydrationReminderInterval.TWO_HOURS -> stringResource(R.string.hydration_interval_2h)
         HydrationReminderInterval.THREE_HOURS -> stringResource(R.string.hydration_interval_3h)
         HydrationReminderInterval.FOUR_HOURS -> stringResource(R.string.hydration_interval_4h)
+        HydrationReminderInterval.SIX_HOURS -> stringResource(R.string.hydration_interval_6h)
     }
 }
 

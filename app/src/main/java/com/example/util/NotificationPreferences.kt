@@ -7,6 +7,8 @@ object NotificationPreferences {
     private const val KEY_NOTIFICATION_ONBOARDING_SHOWN = "notification_onboarding_shown"
     private const val KEY_MORNING_REMINDER_ENABLED = "morning_reminder_enabled"
     private const val KEY_LAST_MORNING_NOTIFICATION_DATE = "last_morning_notification_date"
+    private const val KEY_LAST_HYDRATION_NOTIFICATION_TIME_MS = "last_hydration_notification_time_ms"
+    private const val KEY_HYDRATION_SCHEDULE_VERSION = "hydration_schedule_version"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -30,5 +32,19 @@ object NotificationPreferences {
 
     fun setLastMorningNotificationDate(context: Context, dateKey: String) {
         prefs(context).edit().putString(KEY_LAST_MORNING_NOTIFICATION_DATE, dateKey).apply()
+    }
+
+    fun getLastHydrationNotificationTimeMs(context: Context): Long =
+        prefs(context).getLong(KEY_LAST_HYDRATION_NOTIFICATION_TIME_MS, 0L)
+
+    fun setLastHydrationNotificationTimeMs(context: Context, timestampMs: Long) {
+        prefs(context).edit().putLong(KEY_LAST_HYDRATION_NOTIFICATION_TIME_MS, timestampMs).apply()
+    }
+
+    fun getHydrationScheduleVersion(context: Context): Int =
+        prefs(context).getInt(KEY_HYDRATION_SCHEDULE_VERSION, 0)
+
+    fun setHydrationScheduleVersion(context: Context, version: Int) {
+        prefs(context).edit().putInt(KEY_HYDRATION_SCHEDULE_VERSION, version).apply()
     }
 }

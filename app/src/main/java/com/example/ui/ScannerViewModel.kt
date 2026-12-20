@@ -98,6 +98,19 @@ class ScannerViewModel(
     private var lastAnalyzedBitmap: Bitmap? = null
     private var analysisJob: Job? = null
 
+    init {
+        viewModelScope.launch {
+            val goal = repository.getDailyGoalOnce()
+            runCatching {
+                HydrationReminderManager.ensureMigratedSchedule(
+                    context = appContext,
+                    enabled = goal.hydrationReminderEnabled,
+                    intervalMinutes = goal.hydrationReminderIntervalMinutes
+                )
+            }
+        }
+    }
+
     fun refreshTodayIfNeeded() {
         val currentToday = DateUtils.todayDateKey()
         if (_todayDateKey.value != currentToday) {

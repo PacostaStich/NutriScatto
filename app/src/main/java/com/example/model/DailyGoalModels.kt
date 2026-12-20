@@ -42,15 +42,14 @@ const val MAX_WATER_GLASSES_TARGET = 20
 const val MAX_DAILY_WATER_GLASSES = 30
 
 enum class HydrationReminderInterval(val minutes: Int) {
-    THIRTY_MIN(30),
-    ONE_HOUR(60),
     TWO_HOURS(120),
     THREE_HOURS(180),
-    FOUR_HOURS(240);
+    FOUR_HOURS(240),
+    SIX_HOURS(360);
 
     companion object {
         fun fromMinutes(minutes: Int): HydrationReminderInterval =
-            entries.firstOrNull { it.minutes == minutes } ?: TWO_HOURS
+            entries.firstOrNull { it.minutes == minutes } ?: THREE_HOURS
     }
 }
 
@@ -61,7 +60,7 @@ data class DailyGoal(
     val fatTargetGrams: Int = 67,
     val waterGlassesTarget: Int = DEFAULT_WATER_GLASSES_TARGET,
     val hydrationReminderEnabled: Boolean = false,
-    val hydrationReminderIntervalMinutes: Int = HydrationReminderInterval.TWO_HOURS.minutes,
+    val hydrationReminderIntervalMinutes: Int = HydrationReminderInterval.THREE_HOURS.minutes,
     val isCustomized: Boolean = false,
     val sex: BiologicalSex = BiologicalSex.FEMALE,
     val ageYears: Int = 30,

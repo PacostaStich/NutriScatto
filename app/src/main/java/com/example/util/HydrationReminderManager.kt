@@ -20,6 +20,7 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.NutriScattoDatabase
 import com.example.model.DEFAULT_WATER_GLASSES_TARGET
+import com.example.model.HydrationReminderInterval
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +28,23 @@ object HydrationReminderManager {
     const val CHANNEL_ID = "nutriscatto_hydration_reminders"
     private const val UNIQUE_WORK_NAME = "nutriscatto_hydration_reminder_work"
     private const val NOTIFICATION_ID = 4021
+    const val MIN_INTERVAL_MINUTES = 120
+    const val DEFAULT_INTERVAL_MINUTES = 180
+    const val FLEX_INTERVAL_MINUTES = 15L
+    const val COOLDOWN_TOLERANCE_MINUTES = 10L
+    const val SCHEDULE_VERSION = 2
+
+    fun normalizeIntervalMinutes(intervalMinutes: Int): Int =
+        HydrationReminderInterval.fromMinutes(intervalMinutes).minutes
+
+    fun shouldSendReminder(nowMs: Long, lastSentMs: Long, intervalMinutes: Int): Boolean {
+        if (lastSentMs <= 0L || nowMs < lastSentMs) {
+            return true
+        }
+        val minGapMinutes = (normalizeIntervalMinutes(intervalMinutes).toLong() - COOLDOWN_TOLERANCE_MINUTES)
+            .coerceAtLeast(MIN_INTERVAL_MINUTES.toLong() - COOLDOWN_TOLERANCE_MINUTES)
+        return (nowMs - lastSentMs) >= minGapMinutes * 60_000L
+    }
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -60,15 +78,18 @@ object HydrationReminderManager {
     fun syncSchedule(context: Context, enabled: Boolean, intervalMinutes: Int) {
         val appContext = context.applicationContext
         val workManager = WorkManager.getInstance(appContext)
+        NotificationPreferences.setHydrationScheduleVersion(appContext, SCHEDULE_VERSION)
         if (!enabled || !hasNotificationPermission(appContext)) {
             workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
             return
         }
 
         ensureNotificationChannel(appContext)
-        val safeMinutes = intervalMinutes.coerceAtLeast(15).toLong()
+        val safeMinutes = normalizeIntervalMinutes(intervalMinutes).toLong()
         val request = PeriodicWorkRequestBuilder<HydrationReminderWorker>(
             safeMinutes,
+            TimeUnit.MINUTES,
+            FLEX_INTERVAL_MINUTES,
             TimeUnit.MINUTES
         )
             .setInitialDelay(safeMinutes, TimeUnit.MINUTES)
@@ -79,6 +100,13 @@ object HydrationReminderManager {
             ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             request
         )
+    }
+
+    fun ensureMigratedSchedule(context: Context, enabled: Boolean, intervalMinutes: Int) {
+        val appContext = context.applicationContext
+        if (NotificationPreferences.getHydrationScheduleVersion(appContext) < SCHEDULE_VERSION) {
+            syncSchedule(appContext, enabled, intervalMinutes)
+        }
     }
 
     internal fun showReminderNotification(
@@ -143,6 +171,15 @@ class HydrationReminderWorker(
             return Result.success()
         }
 
+        val intervalMinutes = HydrationReminderManager.normalizeIntervalMinutes(
+            goal?.hydrationReminderIntervalMinutes ?: HydrationReminderManager.DEFAULT_INTERVAL_MINUTES
+        )
+        val nowMs = System.currentTimeMillis()
+        val lastSentMs = NotificationPreferences.getLastHydrationNotificationTimeMs(applicationContext)
+        if (!HydrationReminderManager.shouldSendReminder(nowMs, lastSentMs, intervalMinutes)) {
+            return Result.success()
+        }
+
         val targetGlasses = (goal?.waterGlassesTarget ?: DEFAULT_WATER_GLASSES_TARGET).coerceAtLeast(1)
         val todayKey = DateUtils.todayDateKey()
         val currentGlasses = dao.getHydrationForDateOnce(todayKey)?.glassesCount ?: 0
@@ -153,6 +190,7 @@ class HydrationReminderWorker(
                 currentGlasses = currentGlasses,
                 targetGlasses = targetGlasses
             )
+            NotificationPreferences.setLastHydrationNotificationTimeMs(applicationContext, nowMs)
         }
         return Result.success()
     }
