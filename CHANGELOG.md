@@ -2,6 +2,14 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.2.2] - 2026-12-20
+
+### Miglioramenti UX e Interfaccia
+- **Nuova icona dell'app**: aggiornata l'icona di NutriScatto con una versione adattiva ad alta risoluzione e nuove icone legacy e rotonde per tutte le densità.
+
+### Correzioni di bug
+- **Affidabilità Firebase App Check**: protetta l'inizializzazione singola di App Check e localizzato in italiano il messaggio di errore in caso di verifica non riuscita.
+
 ## [v1.2.1] - 2026-12-19
 
 ### Nuove Funzionalità
