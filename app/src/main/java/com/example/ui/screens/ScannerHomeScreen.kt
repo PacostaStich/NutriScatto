@@ -28,30 +28,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -81,10 +71,14 @@ import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.WeeklyCalendarState
 import com.example.ui.components.DailyGoalDashboardCard
+import com.example.ui.components.NUTRI_FLOATING_PILL_CLEARANCE
+import com.example.ui.components.NutriFrostedPillBottomBar
 import com.example.ui.components.gradeColor
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 enum class NutriTab {
     HOME,
@@ -121,175 +115,87 @@ fun ScannerHomeScreen(
     onDismissBanner: () -> Unit
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val hazeState = remember { HazeState() }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        bottomBar = {
-            NutriBottomNavigationBar(
-                selectedTab = selectedTab,
-                onSelectTab = onSelectTab
-            )
-        }
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         val topInset = innerPadding.calculateTopPadding()
-        val bottomInset = innerPadding.calculateBottomPadding()
+        val contentBottomInset = innerPadding.calculateBottomPadding() + NUTRI_FLOATING_PILL_CLEARANCE
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    start = innerPadding.calculateStartPadding(layoutDirection),
-                    end = innerPadding.calculateEndPadding(layoutDirection)
-                )
-        ) {
-            Crossfade(
-                targetState = selectedTab,
-                label = "nutri_tab_transition"
-            ) { tab ->
-                when (tab) {
-                    NutriTab.HOME -> {
-                        HomeTabContent(
-                            dailyGoal = dailyGoal,
-                            todayTotals = todayTotals,
-                            todayWaterGlasses = todayWaterGlasses,
-                            recentScans = recentScans,
-                            bannerMessage = bannerMessage,
-                            topInset = topInset,
-                            bottomInset = bottomInset,
-                            onTakePhotoClick = onTakePhotoClick,
-                            onPickGalleryClick = onPickGalleryClick,
-                            onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
-                            onOpenRecentScan = onOpenRecentScan,
-                            onRemoveRecentScan = onRemoveRecentScan,
-                            onDismissBanner = onDismissBanner
-                        )
-                    }
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .hazeSource(state = hazeState)
+                    .padding(
+                        start = innerPadding.calculateStartPadding(layoutDirection),
+                        end = innerPadding.calculateEndPadding(layoutDirection)
+                    )
+            ) {
+                Crossfade(
+                    targetState = selectedTab,
+                    label = "nutri_tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        NutriTab.HOME -> {
+                            HomeTabContent(
+                                dailyGoal = dailyGoal,
+                                todayTotals = todayTotals,
+                                todayWaterGlasses = todayWaterGlasses,
+                                recentScans = recentScans,
+                                bannerMessage = bannerMessage,
+                                topInset = topInset,
+                                bottomInset = contentBottomInset,
+                                onTakePhotoClick = onTakePhotoClick,
+                                onPickGalleryClick = onPickGalleryClick,
+                                onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
+                                onOpenRecentScan = onOpenRecentScan,
+                                onRemoveRecentScan = onRemoveRecentScan,
+                                onDismissBanner = onDismissBanner
+                            )
+                        }
 
-                    NutriTab.DIARY -> {
-                        DiaryTabContent(
-                            dailyGoal = dailyGoal,
-                            weeklyCalendarState = weeklyCalendarState,
-                            selectedDateKey = selectedDateKey,
-                            selectedDateTotals = selectedDateTotals,
-                            waterGlasses = selectedDateWaterGlasses,
-                            diaryEntries = diaryEntries,
-                            topInset = topInset,
-                            bottomInset = bottomInset,
-                            onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
-                            onAddWaterGlass = onAddWaterGlass,
-                            onRemoveWaterGlass = onRemoveWaterGlass,
-                            onSelectDate = onSelectDate,
-                            onPrevWeekClick = onPrevWeekClick,
-                            onNextWeekClick = onNextWeekClick,
-                            onJumpToTodayClick = onJumpToTodayClick,
-                            onRemoveDiaryEntry = onRemoveDiaryEntry
-                        )
-                    }
+                        NutriTab.DIARY -> {
+                            DiaryTabContent(
+                                dailyGoal = dailyGoal,
+                                weeklyCalendarState = weeklyCalendarState,
+                                selectedDateKey = selectedDateKey,
+                                selectedDateTotals = selectedDateTotals,
+                                waterGlasses = selectedDateWaterGlasses,
+                                diaryEntries = diaryEntries,
+                                topInset = topInset,
+                                bottomInset = contentBottomInset,
+                                onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
+                                onAddWaterGlass = onAddWaterGlass,
+                                onRemoveWaterGlass = onRemoveWaterGlass,
+                                onSelectDate = onSelectDate,
+                                onPrevWeekClick = onPrevWeekClick,
+                                onNextWeekClick = onNextWeekClick,
+                                onJumpToTodayClick = onJumpToTodayClick,
+                                onRemoveDiaryEntry = onRemoveDiaryEntry
+                            )
+                        }
 
-                    NutriTab.GOALS -> {
-                        GoalsTabContent(
-                            currentGoal = dailyGoal,
-                            topInset = topInset,
-                            bottomInset = bottomInset,
-                            onSaveGoal = onSaveGoal
-                        )
+                        NutriTab.GOALS -> {
+                            GoalsTabContent(
+                                currentGoal = dailyGoal,
+                                topInset = topInset,
+                                bottomInset = contentBottomInset,
+                                onSaveGoal = onSaveGoal
+                            )
+                        }
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun NutriBottomNavigationBar(
-    selectedTab: NutriTab,
-    onSelectTab: (NutriTab) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-        )
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 0.dp
-        ) {
-            val itemColors = NavigationBarItemDefaults.colors(
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            NavigationBarItem(
-                selected = selectedTab == NutriTab.HOME,
-                onClick = { onSelectTab(NutriTab.HOME) },
-                icon = {
-                    Icon(
-                        imageVector = if (selectedTab == NutriTab.HOME) {
-                            Icons.Rounded.Home
-                        } else {
-                            Icons.Outlined.Home
-                        },
-                        contentDescription = stringResource(R.string.tab_home)
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.tab_home),
-                        maxLines = 1
-                    )
-                },
-                colors = itemColors,
-                modifier = Modifier.testTag("nav_tab_home")
-            )
-
-            NavigationBarItem(
-                selected = selectedTab == NutriTab.DIARY,
-                onClick = { onSelectTab(NutriTab.DIARY) },
-                icon = {
-                    Icon(
-                        imageVector = if (selectedTab == NutriTab.DIARY) {
-                            Icons.Rounded.CalendarMonth
-                        } else {
-                            Icons.Outlined.CalendarMonth
-                        },
-                        contentDescription = stringResource(R.string.tab_diary)
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.tab_diary),
-                        maxLines = 1
-                    )
-                },
-                colors = itemColors,
-                modifier = Modifier.testTag("nav_tab_diary")
-            )
-
-            NavigationBarItem(
-                selected = selectedTab == NutriTab.GOALS,
-                onClick = { onSelectTab(NutriTab.GOALS) },
-                icon = {
-                    Icon(
-                        imageVector = if (selectedTab == NutriTab.GOALS) {
-                            Icons.Rounded.Tune
-                        } else {
-                            Icons.Outlined.Tune
-                        },
-                        contentDescription = stringResource(R.string.tab_goals)
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(R.string.tab_goals),
-                        maxLines = 1
-                    )
-                },
-                colors = itemColors,
-                modifier = Modifier.testTag("nav_tab_goals")
+            NutriFrostedPillBottomBar(
+                selectedTab = selectedTab,
+                onSelectTab = onSelectTab,
+                hazeState = hazeState,
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }
@@ -325,15 +231,15 @@ private fun HomeTabContent(
                 .verticalScrollEdgeFade(
                     listState = listState,
                     topFadeHeight = 36.dp,
-                    bottomFadeHeight = 44.dp,
+                    bottomFadeHeight = 20.dp,
                     topInsetPadding = topInset,
-                    bottomInsetPadding = bottomInset
+                    bottomInsetPadding = 0.dp
                 ),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
                 top = topInset + 16.dp,
-                bottom = bottomInset + 20.dp
+                bottom = bottomInset + 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {

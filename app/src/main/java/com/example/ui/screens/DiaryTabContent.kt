@@ -80,15 +80,15 @@ fun DiaryTabContent(
                 .verticalScrollEdgeFade(
                     listState = listState,
                     topFadeHeight = 36.dp,
-                    bottomFadeHeight = 44.dp,
+                    bottomFadeHeight = 20.dp,
                     topInsetPadding = topInset,
-                    bottomInsetPadding = bottomInset
+                    bottomInsetPadding = 0.dp
                 ),
             contentPadding = PaddingValues(
                 start = 20.dp,
                 end = 20.dp,
                 top = topInset + 16.dp,
-                bottom = bottomInset + 20.dp
+                bottom = bottomInset + 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {

@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.nutriscatto.k7m4px"
     minSdk = 24
     targetSdk = 36
-    versionCode = 9
-    versionName = "1.3.0"
+    versionCode = 10
+    versionName = "1.3.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -106,6 +106,7 @@ dependencies {
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
   implementation(libs.androidx.work.runtime.ktx)
+  implementation(libs.haze)
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)

@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.3.1] - 2026-12-21
+
+### Miglioramenti UX e Interfaccia
+- **Barra tab flottante a pillola con effetto frosted glass (Android)**: sostituita la `NavigationBar` standard con una pillola compatta e centrata in basso (`NutriFrostedPillBottomBar`) dotata di blur dinamico in tempo reale tramite **Haze** (`1.5.4`) su Android 12+ e fallback traslucido su Android 7–11.
+- **Indicatore scorrevole e feedback tattile**: aggiunta capsula attiva interna (`primaryContainer`) con animazione a molla, icona ed etichetta sempre visibili su tutti e 3 i tab (**Home**, **Diario**, **Obiettivi**), scala morbida sull'icona selezionata e leggero feedback aptico al cambio tab.
+- **Bordi e scorrimento rifiniti**: ridotta la sfumatura inferiore (`verticalScrollEdgeFade`) nelle tre schermate principali così le card scorrono visibilmente dietro il vetro satinato della pillola, con piena coerenza tra tema chiaro e scuro.
+
 ## [v1.3.0] - 2026-12-21
 
 ### Nuove Funzionalità
