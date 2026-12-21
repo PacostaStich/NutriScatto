@@ -17,3 +17,11 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+app/google-services.json
+ios/NutriScatto/Resources/GoogleService-Info.plist
+ios/*.xcodeproj
+ios/build/
+*.ipa
+.agents/
+.antigravity/
+.vscode/

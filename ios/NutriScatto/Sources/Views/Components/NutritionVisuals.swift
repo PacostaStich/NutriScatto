@@ -1,0 +1,276 @@
+import SwiftUI
+import UIKit
+
+struct HealthScoreGauge: View {
+    let score: Int
+    let grade: NutriGrade
+    @State private var revealed = false
+
+    private var activeColor: Color {
+        NutriTheme.gradeColor(grade)
+    }
+
+    private var fraction: Double {
+        revealed ? Double(min(100, max(0, score))) / 100.0 : 0.0
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .trim(from: 0, to: 260.0 / 360.0)
+                .stroke(
+                    NutriTheme.surfaceContainerHighest,
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
+                .rotationEffect(.degrees(140))
+
+            Circle()
+                .trim(from: 0, to: (260.0 / 360.0) * fraction)
+                .stroke(
+                    activeColor,
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
+                .rotationEffect(.degrees(140))
+                .animation(.spring(response: 0.75, dampingFraction: 0.72), value: revealed)
+
+            VStack(spacing: 1) {
+                Text("\(score)")
+                    .font(NutriTheme.mono(32, weight: .bold))
+                    .foregroundColor(activeColor)
+                Text("/ 100")
+                    .font(NutriTheme.mono(11, weight: .medium))
+                    .foregroundColor(NutriTheme.onSurfaceVariant)
+            }
+        }
+        .frame(width: 126, height: 126)
+        .onAppear { revealed = true }
+        .onChange(of: score) { _ in
+            revealed = false
+            withAnimation { revealed = true }
+        }
+    }
+}
+
+struct NutriGradeStrip: View {
+    let activeGrade: NutriGrade
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(NutriGrade.allCases, id: \.self) { grade in
+                let isActive = (grade == activeGrade)
+                let color = NutriTheme.gradeColor(grade)
+                ZStack {
+                    RoundedRectangle(cornerRadius: isActive ? 14 : 10, style: .continuous)
+                        .fill(isActive ? color : color.opacity(0.22))
+                    Text(grade.letter)
+                        .font(NutriTheme.mono(isActive ? 16 : 13, weight: isActive ? .bold : .semibold))
+                        .foregroundColor(isActive ? .white : color)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: isActive ? 44 : 32)
+                .shadow(color: isActive ? color.opacity(0.28) : .clear, radius: 4, y: 2)
+            }
+        }
+    }
+}
+
+struct MacroDistributionBar: View {
+    let proteinGrams: Double
+    let carbsGrams: Double
+    let fatGrams: Double
+
+    private var ratios: (p: Double, c: Double, f: Double) {
+        let pKcal = max(0, proteinGrams * 4.0)
+        let cKcal = max(0, carbsGrams * 4.0)
+        let fKcal = max(0, fatGrams * 9.0)
+        let total = max(1.0, pKcal + cKcal + fKcal)
+        let p = min(1, max(0, pKcal / total))
+        let c = min(1, max(0, cKcal / total))
+        let f = min(1, max(0, 1.0 - p - c))
+        return (p, c, f)
+    }
+
+    var body: some View {
+        let r = ratios
+        VStack(spacing: 14) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                let h = geo.size.height
+                let gap: CGFloat = 3
+                HStack(spacing: gap) {
+                    if r.p > 0.01 {
+                        Capsule()
+                            .fill(NutriTheme.protein)
+                            .frame(width: max(4, (w - gap * 2) * r.p), height: h)
+                    }
+                    if r.c > 0.01 {
+                        Capsule()
+                            .fill(NutriTheme.carbs)
+                            .frame(width: max(4, (w - gap * 2) * r.c), height: h)
+                    }
+                    if r.f > 0.01 {
+                        Capsule()
+                            .fill(NutriTheme.fat)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: h)
+                    }
+                }
+                .background(Capsule().fill(NutriTheme.surfaceContainerHighest))
+                .clipShape(Capsule())
+            }
+            .frame(height: 12)
+
+            HStack(spacing: 10) {
+                MacroStatTile(
+                    label: "Proteine",
+                    grams: proteinGrams,
+                    percent: Int((r.p * 100).rounded()),
+                    accentColor: NutriTheme.protein
+                )
+                MacroStatTile(
+                    label: "Carboidrati",
+                    grams: carbsGrams,
+                    percent: Int((r.c * 100).rounded()),
+                    accentColor: NutriTheme.carbs
+                )
+                MacroStatTile(
+                    label: "Grassi",
+                    grams: fatGrams,
+                    percent: Int((r.f * 100).rounded()),
+                    accentColor: NutriTheme.fat
+                )
+            }
+        }
+    }
+}
+
+private struct MacroStatTile: View {
+    let label: String
+    let grams: Double
+    let percent: Int
+    let accentColor: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(accentColor)
+                    .frame(width: 8, height: 8)
+                Text(label)
+                    .font(NutriTheme.body(11, weight: .medium))
+                    .foregroundColor(NutriTheme.onSurfaceVariant)
+                    .lineLimit(1)
+            }
+            Text(NutriFormat.grams(grams))
+                .font(NutriTheme.mono(18, weight: .bold))
+                .foregroundColor(NutriTheme.onSurface)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text("\(percent)% kcal")
+                .font(NutriTheme.mono(11, weight: .medium))
+                .foregroundColor(accentColor)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .background(NutriTheme.surfaceContainerLow)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+struct ScanningPhotoPreview: View {
+    let image: UIImage
+    @State private var sweepProgress: CGFloat = 0.08
+    @State private var glowAlpha: Double = 0.6
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width, height: geo.size.height)
+                    .clipped()
+
+                let lineY = geo.size.height * sweepProgress
+                let bandHeight = geo.size.height * 0.22
+
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        NutriTheme.primary.opacity(0.38 * glowAlpha),
+                        NutriTheme.primaryContainer.opacity(0.62 * glowAlpha),
+                        .clear
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: bandHeight)
+                .position(x: geo.size.width / 2, y: lineY)
+
+                Rectangle()
+                    .fill(Color.white.opacity(0.92))
+                    .frame(height: 3)
+                    .shadow(color: NutriTheme.primary.opacity(0.6), radius: 6)
+                    .position(x: geo.size.width / 2, y: lineY)
+            }
+        }
+        .aspectRatio(4.0 / 3.0, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) {
+                sweepProgress = 0.92
+            }
+            withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: true)) {
+                glowAlpha = 0.95
+            }
+        }
+    }
+}
+
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var currentX: CGFloat = 0
+        var currentY: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if currentX + size.width > maxWidth, currentX > 0 {
+                currentX = 0
+                currentY += rowHeight + lineSpacing
+                rowHeight = 0
+            }
+            currentX += size.width + spacing
+            usedWidth = max(usedWidth, currentX - spacing)
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: min(maxWidth, usedWidth), height: currentY + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var currentX = bounds.minX
+        var currentY = bounds.minY
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if currentX + size.width > bounds.maxX, currentX > bounds.minX {
+                currentX = bounds.minX
+                currentY += rowHeight + lineSpacing
+                rowHeight = 0
+            }
+            subview.place(
+                at: CGPoint(x: currentX, y: currentY),
+                proposal: ProposedViewSize(width: size.width, height: size.height)
+            )
+            currentX += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}

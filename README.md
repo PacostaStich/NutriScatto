@@ -1,9 +1,10 @@
 # NutriScatto
 
-**Analisi nutrizionale e valutazione della salubrità di cibi e bevande tramite fotocamera e IA su Android.**
+**Analisi nutrizionale e valutazione della salubrità di cibi e bevande tramite fotocamera e IA su Android e iOS.**
 
-[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2016%2B-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
 [![Material 3](https://img.shields.io/badge/UI-Material%203-1E4D3B)](https://m3.material.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -27,8 +28,10 @@
 - **Diario alimentare persistente**: salvataggio locale dei pasti su database Room con riepilogo giornaliero, navigazione tra i giorni e impatto in tempo reale sull'obiettivo nei risultati
 - **Obiettivi giornalieri personalizzabili**: calcolo guidato del fabbisogno (formula Mifflin-St Jeor) e modifica manuale di calorie e macronutrienti
 - **Idratazione e promemoria**: contatore giornaliero dei bicchieri d'acqua con obiettivo personalizzabile, promemoria mattutino per registrare cibi e bevande (~07:00 feriali, ~09:00 weekend), notifiche periodiche opzionali per l'acqua (WorkManager) con fascia silenziosa notturna e onboarding notifiche al primo avvio
+- **Calendario settimanale e navigazione a 3 tab**: barra inferiore *Home*, *Diario* e *Obiettivi* con vista settimanale interattiva (completamento obiettivi, media calorie, indicatore acqua raggiunta)
 - **Cronologia della sessione** per rivedere le analisi appena effettuate
 - **Layout adattivo** per smartphone, pieghevoli e tablet con supporto a tema chiaro e scuro
+- **Port nativo iOS (SwiftUI)**: disponibile come file `.ipa` non firmato per sideloading su iPhone/iPad (iOS 16+)
 
 ---
 
@@ -55,6 +58,15 @@
    ./gradlew :app:assembleDebug
    ```
    L'APK generato si trova in `app/build/outputs/apk/debug/app-debug.apk`.
+
+### iOS (`.ipa` per sideloading)
+
+Il port nativo SwiftUI si trova in `ios/` e viene compilato automaticamente in un `.ipa` non firmato dal workflow GitHub Actions [`.github/workflows/build-ios-ipa.yml`](.github/workflows/build-ios-ipa.yml) su `macos-15`.
+
+1. Scarica `NutriScatto-vX.Y.Z.ipa` dall'ultima [Release GitHub](https://github.com/PacostaStichh/NutriScatto/releases).
+2. Installa il file `.ipa` su iPhone tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
+3. Per la compilazione locale/CI con Firebase AI Logic, inserisci il tuo `GoogleService-Info.plist` in `ios/NutriScatto/Resources/` (o nel GitHub Secret `IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64`).
+4. **Nota App Check (sideloading):** con un Apple ID gratuito non è attivo App Attest. Se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA (iOS)** per inserire un *App Check Debug Token* (oppure una tua *Gemini API Key* salvata nel Keychain iOS).
 
 ---
 

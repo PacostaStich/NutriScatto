@@ -1,0 +1,46 @@
+name: NutriScatto
+options:
+  bundleIdPrefix: com.aistudio.nutriscatto
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 13.3.0
+targets:
+  NutriScatto:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: NutriScatto/Sources
+      - path: NutriScatto/Resources
+        excludes:
+          - GoogleService-Info.plist.example
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.nutriscatto.k7m4px
+        PRODUCT_NAME: NutriScatto
+        MARKETING_VERSION: "1.3.0"
+        CURRENT_PROJECT_VERSION: "9"
+        SWIFT_VERSION: "5.9"
+        INFOPLIST_FILE: NutriScatto/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: NO
+    dependencies:
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAppCheck
+    scheme:
+      testTargets: []

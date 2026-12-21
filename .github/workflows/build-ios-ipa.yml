@@ -1,0 +1,99 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version string (without leading v)"
+        required: false
+        default: "1.3.0"
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ios-ipa.yml"
+
+jobs:
+  build-ios:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version
+        id: meta
+        run: |
+          VERSION="${{ inputs.version || '1.3.0' }}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building NutriScatto iOS v${VERSION}"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Inject GoogleService-Info.plist from GitHub Secret
+        env:
+          PLIST_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -z "$PLIST_B64" ]; then
+            echo "::error::Secret IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64 is missing or empty."
+            exit 1
+          fi
+          TARGET="ios/NutriScatto/Resources/GoogleService-Info.plist"
+          printf '%s' "$PLIST_B64" | tr -d '[:space:]' | base64 --decode > "$TARGET"
+          plutil -lint "$TARGET"
+          echo "Injected and validated GoogleService-Info.plist"
+
+      - name: Generate Xcode project
+        run: |
+          cd ios
+          xcodegen generate
+
+      - name: Select latest Xcode
+        run: |
+          echo "Active Xcode:"
+          xcodebuild -version
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild -project ios/NutriScatto.xcodeproj \
+            -scheme NutriScatto \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          APP_PATH="ios/build/DerivedData/Build/Products/Release-iphoneos/NutriScatto.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::Built app not found at $APP_PATH"
+            exit 1
+          fi
+          if [ ! -f "$APP_PATH/GoogleService-Info.plist" ]; then
+            echo "::error::GoogleService-Info.plist is missing from NutriScatto.app bundle!"
+            exit 1
+          fi
+          mkdir -p ios/build/ipa/Payload
+          cp -R "$APP_PATH" ios/build/ipa/Payload/NutriScatto.app
+          cd ios/build/ipa
+          zip -qry "../NutriScatto-v${VERSION}.ipa" Payload
+          cd ../../..
+          ls -lh "ios/build/NutriScatto-v${VERSION}.ipa"
+          unzip -l "ios/build/NutriScatto-v${VERSION}.ipa" | head -n 40
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NutriScatto-iOS-IPA
+          path: ios/build/NutriScatto-v${{ steps.meta.outputs.version }}.ipa
+          if-no-files-found: error
+          retention-days: 30
