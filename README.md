@@ -61,7 +61,7 @@
 
 ### iOS (`.ipa` per sideloading)
 
-Il port nativo SwiftUI si trova in `ios/` e viene compilato automaticamente in un `.ipa` non firmato dal workflow GitHub Actions [`.github/workflows/build-ios-ipa.yml`](.github/workflows/build-ios-ipa.yml) su `macos-15`.
+Il port nativo SwiftUI si trova in `ios/` e viene compilato automaticamente in un `.ipa` non firmato dal workflow GitHub Actions [`.github/workflows/build-ios-ipa.yml`](.github/workflows/build-ios-ipa.yml) su `macos-26`.
 
 1. Scarica `NutriScatto-vX.Y.Z.ipa` dall'ultima [Release GitHub](https://github.com/PacostaStichh/NutriScatto/releases).
 2. Installa il file `.ipa` su iPhone tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.

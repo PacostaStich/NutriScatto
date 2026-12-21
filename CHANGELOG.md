@@ -5,7 +5,7 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 ## [v1.3.0] - 2026-12-21
 
 ### Nuove Funzionalità
-- **App nativa iOS in SwiftUI (`.ipa`)**: introdotto il port nativo iOS (`ios/`) con parità funzionale rispetto ad Android (scansione fotocamera/galleria, analisi nutrizionale Gemini tramite **Firebase AI Logic**, diario persistente, obiettivi Mifflin-St Jeor, idratazione, promemoria locali e calendario settimanale). Pacchetto `.ipa` non firmato compilato via GitHub Actions (`macos-15`) per sideloading con **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
+- **App nativa iOS in SwiftUI (`.ipa`)**: introdotto il port nativo iOS (`ios/`) con parità funzionale rispetto ad Android (scansione fotocamera/galleria, analisi nutrizionale Gemini tramite **Firebase AI Logic**, diario persistente, obiettivi Mifflin-St Jeor, idratazione, promemoria locali e calendario settimanale). Pacchetto `.ipa` non firmato compilato via GitHub Actions (`macos-26`) per sideloading con **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
 - **Configurazione IA opzionale su iOS**: nuova sezione espandibile *Configurazione IA (iOS)* nella tab *Obiettivi* per inserire un eventuale **App Check Debug Token** (utile se App Check è forzato su installazioni sideload) oppure una **Gemini API Key** personale salvata nel Keychain iOS.
 - **Calendario settimanale interattivo**: nuova card settimanale (*Lun–Dom*) nel Diario con stato giornaliero di completamento obiettivi, anelli di avanzamento, indicatore idratazione raggiunta, media calorie settimanale e navigazione rapida tra le settimane.
 
