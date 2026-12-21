@@ -60,6 +60,7 @@
     <!-- Daily Goals & Food Log -->
     <string name="daily_goal_card_title">Obiettivo di oggi</string>
     <string name="daily_goal_day_title">Riepilogo del giorno</string>
+    <string name="daily_goal_day_title_dated">Riepilogo · %1$s</string>
     <string name="daily_goal_customize_cta">Personalizza</string>
     <string name="daily_goal_edit_cta">Modifica</string>
     <string name="daily_goal_default_hint">Valori di riferimento standard: personalizzali per stime su misura.</string>
@@ -171,6 +172,29 @@
     <string name="morning_notification_channel_desc">Notifica giornaliera al mattino (circa 7:00 nei giorni feriali e 9:00 nel weekend) per ricordarti di registrare cibi e bevande.</string>
     <string name="morning_notification_title">Buongiorno! Registra i tuoi pasti</string>
     <string name="morning_notification_body">Ricordati di registrare cibi e bevande di oggi su NutriScatto per tenere d\'occhio i tuoi obiettivi.</string>
+
+    <!-- Weekly Calendar -->
+    <string name="weekly_current_week">Questa settimana</string>
+    <string name="weekly_previous_week">Settimana scorsa</string>
+    <string name="weekly_completed_count">%1$d/7 obiettivi</string>
+    <string name="weekly_average_calories">Media %1$d kcal</string>
+    <string name="weekly_no_meals">Nessun pasto</string>
+    <string name="weekly_legend_completed">Centrato</string>
+    <string name="weekly_legend_partial">Parziale</string>
+    <string name="weekly_legend_exceeded">Oltre target</string>
+    <string name="weekly_legend_water">Acqua ok</string>
+    <string name="cd_prev_week">Settimana precedente</string>
+    <string name="cd_next_week">Settimana successiva</string>
+
+    <!-- Bottom Navigation Tabs -->
+    <string name="tab_home">Home</string>
+    <string name="tab_diary">Diario</string>
+    <string name="tab_goals">Obiettivi</string>
+    <string name="diary_tab_title">Diario</string>
+    <string name="diary_meals_section_title">Pasti del giorno</string>
+    <string name="goals_tab_title">Obiettivi</string>
+    <string name="goals_saved_confirmation">Obiettivi giornalieri salvati</string>
+    <string name="goals_info_section_title">Informazioni</string>
 
     <!-- First-Launch Notification Onboarding -->
     <string name="notification_onboarding_title">Attiva le notifiche</string>

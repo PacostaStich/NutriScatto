@@ -74,7 +74,8 @@ fun DailyGoalDashboardCard(
     waterGlasses: Int,
     isToday: Boolean,
     onEditGoalClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedDayLabel: String? = null
 ) {
     val semantic = LocalNutriSemanticColors.current
     val targetKcal = goal.caloriesTarget.coerceAtLeast(1)
@@ -133,10 +134,13 @@ fun DailyGoalDashboardCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isToday) {
-                        stringResource(R.string.daily_goal_card_title)
-                    } else {
-                        stringResource(R.string.daily_goal_day_title)
+                    text = when {
+                        isToday -> stringResource(R.string.daily_goal_card_title)
+                        !selectedDayLabel.isNullOrBlank() -> stringResource(
+                            R.string.daily_goal_day_title_dated,
+                            selectedDayLabel
+                        )
+                        else -> stringResource(R.string.daily_goal_day_title)
                     },
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface

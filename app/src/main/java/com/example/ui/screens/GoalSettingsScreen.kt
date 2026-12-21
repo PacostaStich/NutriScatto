@@ -1,7 +1,8 @@
 package com.example.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,16 +11,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -28,46 +24,56 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.model.ActivityLevel
 import com.example.model.BiologicalSex
@@ -84,15 +90,14 @@ import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 import com.example.util.HydrationReminderManager
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun GoalSettingsScreen(
+fun GoalsTabContent(
     currentGoal: DailyGoal,
-    onSaveGoal: (DailyGoal) -> Unit,
-    onBackClick: () -> Unit
+    topInset: Dp,
+    bottomInset: Dp,
+    onSaveGoal: (DailyGoal) -> Unit
 ) {
-    BackHandler(onBack = onBackClick)
-
     var sex by remember(currentGoal) { mutableStateOf(currentGoal.sex) }
     var ageText by remember(currentGoal) { mutableStateOf(currentGoal.ageYears.toString()) }
     var weightText by remember(currentGoal) {
@@ -137,70 +142,79 @@ fun GoalSettingsScreen(
 
     var guidedError by remember { mutableStateOf(false) }
     var manualError by remember { mutableStateOf(false) }
+    var showSavedConfirmation by remember { mutableStateOf(false) }
 
-    val layoutDirection = LocalLayoutDirection.current
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.goal_settings_title),
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.testTag("goal_settings_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back_icon)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
+    LaunchedEffect(showSavedConfirmation) {
+        if (showSavedConfirmation) {
+            delay(2500L)
+            showSavedConfirmation = false
         }
-    ) { innerPadding ->
-        val listState = rememberLazyListState()
-        val topInset = innerPadding.calculateTopPadding()
-        val bottomInset = innerPadding.calculateBottomPadding()
+    }
 
-        Box(
+    val listState = rememberLazyListState()
+
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    top = topInset,
-                    start = innerPadding.calculateStartPadding(layoutDirection),
-                    end = innerPadding.calculateEndPadding(layoutDirection)
-                )
-        ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 680.dp)
-                    .align(Alignment.TopCenter)
-                    .verticalScrollEdgeFade(
-                        listState = listState,
-                        topFadeHeight = 32.dp,
-                        bottomFadeHeight = 64.dp,
-                        bottomInsetPadding = bottomInset + 24.dp
-                    ),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 12.dp,
-                    bottom = bottomInset + 88.dp
+                .widthIn(max = 760.dp)
+                .verticalScrollEdgeFade(
+                    listState = listState,
+                    topFadeHeight = 36.dp,
+                    bottomFadeHeight = 44.dp,
+                    topInsetPadding = topInset,
+                    bottomInsetPadding = bottomInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = topInset + 16.dp,
+                bottom = bottomInset + 20.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            item(key = "goals_tab_header") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.goals_tab_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    AnimatedVisibility(visible = showSavedConfirmation) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("goals_saved_banner"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = semantic.positiveSurface
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = semantic.gradeA,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.goals_saved_confirmation),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = semantic.onPositiveSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
                 item(key = "guided_calculator") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -768,83 +782,330 @@ fun GoalSettingsScreen(
                     }
                 }
 
+                item(key = "save_goals_button_item") {
+                    Button(
+                        onClick = {
+                            val kcal = caloriesText.toIntOrNull()
+                            val p = proteinText.toIntOrNull()
+                            val c = carbsText.toIntOrNull()
+                            val f = fatText.toIntOrNull()
+                            if (kcal == null || kcal !in 800..8000 ||
+                                p == null || p !in 10..600 ||
+                                c == null || c !in 10..1000 ||
+                                f == null || f !in 10..400
+                            ) {
+                                manualError = true
+                                return@Button
+                            }
+                            manualError = false
+                            val safeAge = ageText.toIntOrNull()?.coerceIn(14, 100) ?: currentGoal.ageYears
+                            val safeWeight = weightText.replace(',', '.').toDoubleOrNull()
+                                ?.coerceIn(30.0, 250.0) ?: currentGoal.weightKg
+                            val safeHeight = heightText.toIntOrNull()?.coerceIn(120, 230) ?: currentGoal.heightCm
+
+                            onSaveGoal(
+                                DailyGoal(
+                                    caloriesTarget = kcal,
+                                    proteinTargetGrams = p,
+                                    carbsTargetGrams = c,
+                                    fatTargetGrams = f,
+                                    waterGlassesTarget = waterGlassesTarget.coerceIn(
+                                        MIN_WATER_GLASSES_TARGET,
+                                        MAX_WATER_GLASSES_TARGET
+                                    ),
+                                    hydrationReminderEnabled = hydrationReminderEnabled,
+                                    hydrationReminderIntervalMinutes = hydrationReminderIntervalMinutes,
+                                    isCustomized = true,
+                                    sex = sex,
+                                    ageYears = safeAge,
+                                    weightKg = safeWeight,
+                                    heightCm = safeHeight,
+                                    activityLevel = activityLevel,
+                                    weightGoal = weightGoal
+                                )
+                            )
+                            showSavedConfirmation = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .testTag("save_goals_button"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_save_goals),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                item(key = "info_divider") {
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                        Text(
+                            text = stringResource(R.string.goals_info_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                item(key = "how_it_works") {
+                    HowItWorksSection()
+                }
+
+                item(key = "credits") {
+                    CreditsSection()
+                }
+
                 item(key = "bottom_pad") {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
+    }
+}
 
-            Box(
+@Composable
+private fun HowItWorksSection() {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "how_it_works_chevron"
+    )
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                contentAlignment = Alignment.Center
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .testTag("how_it_works_toggle"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Button(
-                    onClick = {
-                        val kcal = caloriesText.toIntOrNull()
-                        val p = proteinText.toIntOrNull()
-                        val c = carbsText.toIntOrNull()
-                        val f = fatText.toIntOrNull()
-                        if (kcal == null || kcal !in 800..8000 ||
-                            p == null || p !in 10..600 ||
-                            c == null || c !in 10..1000 ||
-                            f == null || f !in 10..400
-                        ) {
-                            manualError = true
-                            return@Button
-                        }
-                        manualError = false
-                        val safeAge = ageText.toIntOrNull()?.coerceIn(14, 100) ?: currentGoal.ageYears
-                        val safeWeight = weightText.replace(',', '.').toDoubleOrNull()
-                            ?.coerceIn(30.0, 250.0) ?: currentGoal.weightKg
-                        val safeHeight = heightText.toIntOrNull()?.coerceIn(120, 230) ?: currentGoal.heightCm
-
-                        onSaveGoal(
-                            DailyGoal(
-                                caloriesTarget = kcal,
-                                proteinTargetGrams = p,
-                                carbsTargetGrams = c,
-                                fatTargetGrams = f,
-                                waterGlassesTarget = waterGlassesTarget.coerceIn(
-                                    MIN_WATER_GLASSES_TARGET,
-                                    MAX_WATER_GLASSES_TARGET
-                                ),
-                                hydrationReminderEnabled = hydrationReminderEnabled,
-                                hydrationReminderIntervalMinutes = hydrationReminderIntervalMinutes,
-                                isCustomized = true,
-                                sex = sex,
-                                ageYears = safeAge,
-                                weightKg = safeWeight,
-                                heightCm = safeHeight,
-                                activityLevel = activityLevel,
-                                weightGoal = weightGoal
-                            )
-                        )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.how_it_works_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (expanded) {
+                        stringResource(R.string.cd_collapse_how_it_works)
+                    } else {
+                        stringResource(R.string.cd_expand_how_it_works)
                     },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .widthIn(max = 640.dp)
-                        .heightIn(min = 52.dp)
-                        .testTag("save_goals_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_save_goals),
-                        style = MaterialTheme.typography.labelLarge
+                    StepGuideRow(
+                        icon = Icons.Rounded.CameraAlt,
+                        title = stringResource(R.string.step_one_title),
+                        description = stringResource(R.string.step_one_desc),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
+                    StepGuideRow(
+                        icon = Icons.Rounded.LocalFireDepartment,
+                        title = stringResource(R.string.step_two_title),
+                        description = stringResource(R.string.step_two_desc),
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    StepGuideRow(
+                        icon = Icons.Rounded.HealthAndSafety,
+                        title = stringResource(R.string.step_three_title),
+                        description = stringResource(R.string.step_three_desc),
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepGuideRow(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    containerColor: Color,
+    contentColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = containerColor
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CreditsSection() {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "credits_chevron"
+    )
+    val uriHandler = LocalUriHandler.current
+    val githubUrl = stringResource(R.string.credits_github_url)
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .testTag("credits_toggle"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.PersonOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(R.string.credits_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = if (expanded) {
+                        stringResource(R.string.cd_collapse_credits)
+                    } else {
+                        stringResource(R.string.cd_expand_credits)
+                    },
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .rotate(chevronRotation)
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.credits_owner_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.credits_license_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            runCatching { uriHandler.openUri(githubUrl) }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("credits_github_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.credits_github_cta),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }

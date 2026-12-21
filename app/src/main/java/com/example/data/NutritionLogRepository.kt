@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.model.ActivityLevel
 import com.example.model.BiologicalSex
 import com.example.model.DailyGoal
+import com.example.model.DayLogAggregate
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.HydrationReminderInterval
@@ -79,6 +80,30 @@ class NutritionLogRepository(
     fun observeWaterGlassesForDate(dateKey: String): Flow<Int> =
         dao.observeHydrationForDate(dateKey).map { entity ->
             (entity?.glassesCount ?: 0).coerceIn(0, MAX_DAILY_WATER_GLASSES)
+        }
+
+    fun observeDailyAggregatesInRange(
+        startDateKey: String,
+        endDateKey: String
+    ): Flow<Map<String, DayLogAggregate>> =
+        dao.observeDailyAggregatesInRange(startDateKey, endDateKey).map { rows ->
+            rows.associate { row ->
+                row.dateKey to DayLogAggregate(
+                    dateKey = row.dateKey,
+                    totalCalories = row.totalCalories,
+                    entryCount = row.entryCount
+                )
+            }
+        }
+
+    fun observeHydrationInRange(
+        startDateKey: String,
+        endDateKey: String
+    ): Flow<Map<String, Int>> =
+        dao.observeHydrationInRange(startDateKey, endDateKey).map { entities ->
+            entities.associate { entity ->
+                entity.dateKey to entity.glassesCount.coerceIn(0, MAX_DAILY_WATER_GLASSES)
+            }
         }
 
     suspend fun adjustWaterGlasses(dateKey: String, delta: Int) {

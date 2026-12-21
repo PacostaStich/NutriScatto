@@ -58,6 +58,12 @@ data class DailyHydrationEntity(
     val updatedAtMs: Long
 )
 
+data class DailyCaloriesAggregateRow(
+    val dateKey: String,
+    val totalCalories: Int,
+    val entryCount: Int
+)
+
 @Dao
 interface NutritionDao {
 
@@ -101,6 +107,27 @@ interface NutritionDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertHydration(entity: DailyHydrationEntity)
+
+    @Query(
+        """
+        SELECT dateKey,
+               COALESCE(SUM(caloriesKcal), 0) AS totalCalories,
+               COUNT(*) AS entryCount
+        FROM food_log_entries
+        WHERE dateKey BETWEEN :startDateKey AND :endDateKey
+        GROUP BY dateKey
+        """
+    )
+    fun observeDailyAggregatesInRange(
+        startDateKey: String,
+        endDateKey: String
+    ): Flow<List<DailyCaloriesAggregateRow>>
+
+    @Query("SELECT * FROM daily_hydration WHERE dateKey BETWEEN :startDateKey AND :endDateKey")
+    fun observeHydrationInRange(
+        startDateKey: String,
+        endDateKey: String
+    ): Flow<List<DailyHydrationEntity>>
 }
 
 @Database(

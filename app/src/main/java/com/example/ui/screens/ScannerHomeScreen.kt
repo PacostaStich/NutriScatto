@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,21 +28,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Eco
-import androidx.compose.material.icons.rounded.HealthAndSafety
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -52,82 +49,88 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.DailyGoal
 import com.example.model.DailyTotals
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
+import com.example.model.WeeklyCalendarState
 import com.example.ui.components.DailyGoalDashboardCard
-import com.example.ui.components.FoodLogEntryCard
-import com.example.ui.components.HydrationCounterCard
 import com.example.ui.components.gradeColor
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
-import com.example.util.DateUtils
+
+enum class NutriTab {
+    HOME,
+    DIARY,
+    GOALS
+}
 
 @Composable
 fun ScannerHomeScreen(
+    selectedTab: NutriTab,
+    onSelectTab: (NutriTab) -> Unit,
     dailyGoal: DailyGoal,
+    todayTotals: DailyTotals,
+    todayWaterGlasses: Int,
+    weeklyCalendarState: WeeklyCalendarState,
     selectedDateKey: String,
     selectedDateTotals: DailyTotals,
-    waterGlasses: Int,
+    selectedDateWaterGlasses: Int,
     diaryEntries: List<FoodLogEntry>,
     recentScans: List<FoodAnalysisResult>,
     bannerMessage: String?,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
-    onEditGoalClick: () -> Unit,
+    onSaveGoal: (DailyGoal) -> Unit,
     onAddWaterGlass: () -> Unit,
     onRemoveWaterGlass: () -> Unit,
-    onPrevDayClick: () -> Unit,
-    onNextDayClick: () -> Unit,
+    onSelectDate: (String) -> Unit,
+    onPrevWeekClick: () -> Unit,
+    onNextWeekClick: () -> Unit,
+    onJumpToTodayClick: () -> Unit,
     onRemoveDiaryEntry: (Long) -> Unit,
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
     onDismissBanner: () -> Unit
 ) {
-    val isToday = DateUtils.isToday(selectedDateKey)
-    val dayLabel = when {
-        isToday -> stringResource(R.string.day_today)
-        DateUtils.isYesterday(selectedDateKey) -> stringResource(R.string.day_yesterday)
-        else -> DateUtils.formatShortItalianDate(selectedDateKey)
-    }
-
-    val listState = rememberLazyListState()
     val layoutDirection = LocalLayoutDirection.current
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            NutriBottomNavigationBar(
+                selectedTab = selectedTab,
+                onSelectTab = onSelectTab
+            )
+        }
     ) { innerPadding ->
         val topInset = innerPadding.calculateTopPadding()
         val bottomInset = innerPadding.calculateBottomPadding()
@@ -138,192 +141,271 @@ fun ScannerHomeScreen(
                 .padding(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     end = innerPadding.calculateEndPadding(layoutDirection)
-                ),
-            contentAlignment = Alignment.TopCenter
+                )
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .widthIn(max = 760.dp)
-                    .verticalScrollEdgeFade(
-                        listState = listState,
-                        topFadeHeight = 36.dp,
-                        bottomFadeHeight = 44.dp,
-                        topInsetPadding = topInset,
-                        bottomInsetPadding = bottomInset
-                    ),
-                contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = topInset + 16.dp,
-                    bottom = bottomInset + 20.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                item(key = "header") {
-                    BrandHeader()
-                }
+            Crossfade(
+                targetState = selectedTab,
+                label = "nutri_tab_transition"
+            ) { tab ->
+                when (tab) {
+                    NutriTab.HOME -> {
+                        HomeTabContent(
+                            dailyGoal = dailyGoal,
+                            todayTotals = todayTotals,
+                            todayWaterGlasses = todayWaterGlasses,
+                            recentScans = recentScans,
+                            bannerMessage = bannerMessage,
+                            topInset = topInset,
+                            bottomInset = bottomInset,
+                            onTakePhotoClick = onTakePhotoClick,
+                            onPickGalleryClick = onPickGalleryClick,
+                            onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
+                            onOpenRecentScan = onOpenRecentScan,
+                            onRemoveRecentScan = onRemoveRecentScan,
+                            onDismissBanner = onDismissBanner
+                        )
+                    }
 
-                if (!bannerMessage.isNullOrBlank()) {
-                    item(key = "banner") {
-                        AnimatedVisibility(visible = true) {
-                            InfoBannerCard(
-                                message = bannerMessage,
-                                onDismiss = onDismissBanner
-                            )
-                        }
+                    NutriTab.DIARY -> {
+                        DiaryTabContent(
+                            dailyGoal = dailyGoal,
+                            weeklyCalendarState = weeklyCalendarState,
+                            selectedDateKey = selectedDateKey,
+                            selectedDateTotals = selectedDateTotals,
+                            waterGlasses = selectedDateWaterGlasses,
+                            diaryEntries = diaryEntries,
+                            topInset = topInset,
+                            bottomInset = bottomInset,
+                            onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
+                            onAddWaterGlass = onAddWaterGlass,
+                            onRemoveWaterGlass = onRemoveWaterGlass,
+                            onSelectDate = onSelectDate,
+                            onPrevWeekClick = onPrevWeekClick,
+                            onNextWeekClick = onNextWeekClick,
+                            onJumpToTodayClick = onJumpToTodayClick,
+                            onRemoveDiaryEntry = onRemoveDiaryEntry
+                        )
+                    }
+
+                    NutriTab.GOALS -> {
+                        GoalsTabContent(
+                            currentGoal = dailyGoal,
+                            topInset = topInset,
+                            bottomInset = bottomInset,
+                            onSaveGoal = onSaveGoal
+                        )
                     }
                 }
+            }
+        }
+    }
+}
 
-                item(key = "hero") {
-                    HeroScannerCard(
-                        onTakePhotoClick = onTakePhotoClick,
-                        onPickGalleryClick = onPickGalleryClick
+@Composable
+private fun NutriBottomNavigationBar(
+    selectedTab: NutriTab,
+    onSelectTab: (NutriTab) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        )
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 0.dp
+        ) {
+            val itemColors = NavigationBarItemDefaults.colors(
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            NavigationBarItem(
+                selected = selectedTab == NutriTab.HOME,
+                onClick = { onSelectTab(NutriTab.HOME) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == NutriTab.HOME) {
+                            Icons.Rounded.Home
+                        } else {
+                            Icons.Outlined.Home
+                        },
+                        contentDescription = stringResource(R.string.tab_home)
                     )
-                }
-
-                item(key = "daily_goal_dashboard") {
-                    DailyGoalDashboardCard(
-                        goal = dailyGoal,
-                        totals = selectedDateTotals,
-                        waterGlasses = waterGlasses,
-                        isToday = isToday,
-                        onEditGoalClick = onEditGoalClick
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.tab_home),
+                        maxLines = 1
                     )
-                }
+                },
+                colors = itemColors,
+                modifier = Modifier.testTag("nav_tab_home")
+            )
 
-                item(key = "diary_header") {
+            NavigationBarItem(
+                selected = selectedTab == NutriTab.DIARY,
+                onClick = { onSelectTab(NutriTab.DIARY) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == NutriTab.DIARY) {
+                            Icons.Rounded.CalendarMonth
+                        } else {
+                            Icons.Outlined.CalendarMonth
+                        },
+                        contentDescription = stringResource(R.string.tab_diary)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.tab_diary),
+                        maxLines = 1
+                    )
+                },
+                colors = itemColors,
+                modifier = Modifier.testTag("nav_tab_diary")
+            )
+
+            NavigationBarItem(
+                selected = selectedTab == NutriTab.GOALS,
+                onClick = { onSelectTab(NutriTab.GOALS) },
+                icon = {
+                    Icon(
+                        imageVector = if (selectedTab == NutriTab.GOALS) {
+                            Icons.Rounded.Tune
+                        } else {
+                            Icons.Outlined.Tune
+                        },
+                        contentDescription = stringResource(R.string.tab_goals)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.tab_goals),
+                        maxLines = 1
+                    )
+                },
+                colors = itemColors,
+                modifier = Modifier.testTag("nav_tab_goals")
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeTabContent(
+    dailyGoal: DailyGoal,
+    todayTotals: DailyTotals,
+    todayWaterGlasses: Int,
+    recentScans: List<FoodAnalysisResult>,
+    bannerMessage: String?,
+    topInset: Dp,
+    bottomInset: Dp,
+    onTakePhotoClick: () -> Unit,
+    onPickGalleryClick: () -> Unit,
+    onEditGoalClick: () -> Unit,
+    onOpenRecentScan: (FoodAnalysisResult) -> Unit,
+    onRemoveRecentScan: (String) -> Unit,
+    onDismissBanner: () -> Unit
+) {
+    val listState = rememberLazyListState()
+
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 760.dp)
+                .verticalScrollEdgeFade(
+                    listState = listState,
+                    topFadeHeight = 36.dp,
+                    bottomFadeHeight = 44.dp,
+                    topInsetPadding = topInset,
+                    bottomInsetPadding = bottomInset
+                ),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = topInset + 16.dp,
+                bottom = bottomInset + 20.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            item(key = "header") {
+                BrandHeader()
+            }
+
+            if (!bannerMessage.isNullOrBlank()) {
+                item(key = "banner") {
+                    AnimatedVisibility(visible = true) {
+                        InfoBannerCard(
+                            message = bannerMessage,
+                            onDismiss = onDismissBanner
+                        )
+                    }
+                }
+            }
+
+            item(key = "hero") {
+                HeroScannerCard(
+                    onTakePhotoClick = onTakePhotoClick,
+                    onPickGalleryClick = onPickGalleryClick
+                )
+            }
+
+            item(key = "daily_goal_dashboard") {
+                DailyGoalDashboardCard(
+                    goal = dailyGoal,
+                    totals = todayTotals,
+                    waterGlasses = todayWaterGlasses,
+                    isToday = true,
+                    onEditGoalClick = onEditGoalClick
+                )
+            }
+
+            if (recentScans.isNotEmpty()) {
+                item(key = "recent_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.diary_section_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            if (diaryEntries.isNotEmpty()) {
-                                Text(
-                                    text = if (diaryEntries.size == 1) {
-                                        stringResource(R.string.diary_single_entry)
-                                    } else {
-                                        stringResource(R.string.diary_entries_count, diaryEntries.size)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
+                        Text(
+                            text = stringResource(R.string.recent_scans_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = onPrevDayClick,
-                                    modifier = Modifier.testTag("diary_prev_day_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                        contentDescription = stringResource(R.string.cd_prev_day)
-                                    )
-                                }
-                                Text(
-                                    text = dayLabel,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
-                                )
-                                IconButton(
-                                    onClick = onNextDayClick,
-                                    enabled = !isToday,
-                                    modifier = Modifier.testTag("diary_next_day_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = stringResource(R.string.cd_next_day)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = stringResource(R.string.recent_scans_count, recentScans.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            )
                         }
                     }
                 }
 
-                item(key = "diary_hydration") {
-                    HydrationCounterCard(
-                        glassesCount = waterGlasses,
-                        targetGlasses = dailyGoal.waterGlassesTarget,
-                        reminderEnabled = dailyGoal.hydrationReminderEnabled,
-                        reminderIntervalMinutes = dailyGoal.hydrationReminderIntervalMinutes,
-                        onDecrement = onRemoveWaterGlass,
-                        onIncrement = onAddWaterGlass,
-                        onOpenSettings = onEditGoalClick
+                items(recentScans, key = { "recent_${it.id}" }) { scan ->
+                    RecentScanCard(
+                        scan = scan,
+                        onClick = { onOpenRecentScan(scan) },
+                        onDelete = { onRemoveRecentScan(scan.id) }
                     )
                 }
+            }
 
-                if (diaryEntries.isNotEmpty()) {
-                    items(diaryEntries, key = { "diary_${it.id}" }) { entry ->
-                        FoodLogEntryCard(
-                            entry = entry,
-                            onDelete = { onRemoveDiaryEntry(entry.id) }
-                        )
-                    }
-                } else {
-                    item(key = "diary_empty") {
-                        EmptyDiaryCard()
-                    }
-                }
-
-                if (recentScans.isNotEmpty()) {
-                    item(key = "recent_header") {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.recent_scans_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.recent_scans_count, recentScans.size),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    items(recentScans, key = { "recent_${it.id}" }) { scan ->
-                        RecentScanCard(
-                            scan = scan,
-                            onClick = { onOpenRecentScan(scan) },
-                            onDelete = { onRemoveRecentScan(scan.id) }
-                        )
-                    }
-                }
-
-                item(key = "how_it_works") {
-                    HowItWorksSection()
-                }
-
-                item(key = "credits") {
-                    CreditsSection()
-                }
-
-                item(key = "bottom_spacer") {
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
+            item(key = "bottom_spacer") {
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }
@@ -355,50 +437,6 @@ private fun BrandHeader() {
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
-    }
-}
-
-@Composable
-private fun EmptyDiaryCard() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.RestaurantMenu,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.diary_empty_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.diary_empty_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
 
@@ -670,238 +708,6 @@ private fun RecentScanCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HowItWorksSection() {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "how_it_works_chevron"
-    )
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .clickable { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-                    .testTag("how_it_works_toggle"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.HelpOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(R.string.how_it_works_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = if (expanded) {
-                        stringResource(R.string.cd_collapse_how_it_works)
-                    } else {
-                        stringResource(R.string.cd_expand_how_it_works)
-                    },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .rotate(chevronRotation)
-                )
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    StepGuideRow(
-                        icon = Icons.Rounded.CameraAlt,
-                        title = stringResource(R.string.step_one_title),
-                        description = stringResource(R.string.step_one_desc),
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    StepGuideRow(
-                        icon = Icons.Rounded.LocalFireDepartment,
-                        title = stringResource(R.string.step_two_title),
-                        description = stringResource(R.string.step_two_desc),
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    StepGuideRow(
-                        icon = Icons.Rounded.HealthAndSafety,
-                        title = stringResource(R.string.step_three_title),
-                        description = stringResource(R.string.step_three_desc),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StepGuideRow(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    containerColor: Color,
-    contentColor: Color
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Surface(
-            modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = containerColor
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun CreditsSection() {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "credits_chevron"
-    )
-    val uriHandler = LocalUriHandler.current
-    val githubUrl = stringResource(R.string.credits_github_url)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .clickable { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-                    .testTag("credits_toggle"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.PersonOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Text(
-                    text = stringResource(R.string.credits_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = if (expanded) {
-                        stringResource(R.string.cd_collapse_credits)
-                    } else {
-                        stringResource(R.string.cd_expand_credits)
-                    },
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .rotate(chevronRotation)
-                )
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = stringResource(R.string.credits_owner_label),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.credits_license_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = {
-                            runCatching { uriHandler.openUri(githubUrl) }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag("credits_github_button"),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.credits_github_cta),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
             }
         }
     }

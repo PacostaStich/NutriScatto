@@ -74,7 +74,6 @@ sealed interface FoodAnalysisOutcome {
 
 sealed interface ScannerUiState {
     data object Idle : ScannerUiState
-    data object GoalSettings : ScannerUiState
     data class Analyzing(val previewBitmap: Bitmap) : ScannerUiState
     data class Success(
         val result: FoodAnalysisResult,

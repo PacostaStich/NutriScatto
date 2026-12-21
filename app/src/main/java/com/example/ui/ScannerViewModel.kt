@@ -15,6 +15,8 @@ import com.example.model.FoodAnalysisOutcome
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.ScannerUiState
+import com.example.model.WeeklyCalendarEvaluator
+import com.example.model.WeeklyCalendarState
 import com.example.util.DateUtils
 import com.example.util.HydrationReminderManager
 import kotlinx.coroutines.CancellationException
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -52,6 +55,10 @@ class ScannerViewModel(
 
     private val _selectedDateKey = MutableStateFlow(DateUtils.todayDateKey())
     val selectedDateKey: StateFlow<String> = _selectedDateKey.asStateFlow()
+
+    private val _displayedWeekStartKey = MutableStateFlow(
+        DateUtils.weekStartDateKey(DateUtils.todayDateKey())
+    )
 
     val dailyGoal: StateFlow<DailyGoal> = repository.dailyGoalFlow
         .stateIn(
@@ -95,6 +102,47 @@ class ScannerViewModel(
             initialValue = DailyTotals()
         )
 
+    val todayWaterGlasses: StateFlow<Int> = _todayDateKey
+        .flatMapLatest { today -> repository.observeWaterGlassesForDate(today) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0
+        )
+
+    val weeklyCalendarState: StateFlow<WeeklyCalendarState> = _displayedWeekStartKey
+        .flatMapLatest { weekStart ->
+            val weekEnd = DateUtils.shiftDateKey(weekStart, 6)
+            combine(
+                repository.observeDailyAggregatesInRange(weekStart, weekEnd),
+                repository.observeHydrationInRange(weekStart, weekEnd),
+                _selectedDateKey,
+                _todayDateKey,
+                dailyGoal
+            ) { aggregates, hydration, selectedKey, todayKey, goal ->
+                WeeklyCalendarEvaluator.buildWeekState(
+                    weekStartKey = weekStart,
+                    selectedDateKey = selectedKey,
+                    todayKey = todayKey,
+                    goal = goal,
+                    aggregatesByDate = aggregates,
+                    hydrationByDate = hydration
+                )
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = WeeklyCalendarEvaluator.buildWeekState(
+                weekStartKey = _displayedWeekStartKey.value,
+                selectedDateKey = _selectedDateKey.value,
+                todayKey = _todayDateKey.value,
+                goal = DailyGoal(),
+                aggregatesByDate = emptyMap(),
+                hydrationByDate = emptyMap()
+            )
+        )
+
     private var lastAnalyzedBitmap: Bitmap? = null
     private var analysisJob: Job? = null
 
@@ -113,11 +161,17 @@ class ScannerViewModel(
 
     fun refreshTodayIfNeeded() {
         val currentToday = DateUtils.todayDateKey()
-        if (_todayDateKey.value != currentToday) {
-            val wasViewingPreviousToday = _selectedDateKey.value == _todayDateKey.value
+        val previousToday = _todayDateKey.value
+        if (previousToday != currentToday) {
+            val wasViewingPreviousToday = _selectedDateKey.value == previousToday
+            val wasViewingPreviousWeek =
+                _displayedWeekStartKey.value == DateUtils.weekStartDateKey(previousToday)
             _todayDateKey.value = currentToday
             if (wasViewingPreviousToday) {
                 _selectedDateKey.value = currentToday
+            }
+            if (wasViewingPreviousWeek) {
+                _displayedWeekStartKey.value = DateUtils.weekStartDateKey(currentToday)
             }
         }
     }
@@ -128,10 +182,6 @@ class ScannerViewModel(
 
     fun dismissBannerMessage() {
         _bannerMessage.value = null
-    }
-
-    fun openGoalSettings() {
-        _uiState.value = ScannerUiState.GoalSettings
     }
 
     fun saveDailyGoal(goal: DailyGoal) {
@@ -157,13 +207,44 @@ class ScannerViewModel(
         }
     }
 
+    fun selectDate(dateKey: String) {
+        refreshTodayIfNeeded()
+        if (dateKey <= _todayDateKey.value) {
+            _selectedDateKey.value = dateKey
+            _displayedWeekStartKey.value = DateUtils.weekStartDateKey(dateKey)
+        }
+    }
+
+    fun shiftDisplayedWeek(deltaWeeks: Int) {
+        refreshTodayIfNeeded()
+        val today = _todayDateKey.value
+        val currentWeekStart = DateUtils.weekStartDateKey(today)
+        val targetWeekStart = DateUtils.shiftWeekStartKey(_displayedWeekStartKey.value, deltaWeeks)
+        if (targetWeekStart <= currentWeekStart) {
+            _displayedWeekStartKey.value = targetWeekStart
+            _selectedDateKey.value = if (targetWeekStart == currentWeekStart) {
+                today
+            } else {
+                DateUtils.shiftDateKey(targetWeekStart, 6)
+            }
+        }
+    }
+
+    fun jumpToToday() {
+        refreshTodayIfNeeded()
+        val today = _todayDateKey.value
+        _selectedDateKey.value = today
+        _displayedWeekStartKey.value = DateUtils.weekStartDateKey(today)
+    }
+
     fun shiftSelectedDay(deltaDays: Int) {
         refreshTodayIfNeeded()
         val current = _selectedDateKey.value
         val shifted = DateUtils.shiftDateKey(current, deltaDays)
-        val today = DateUtils.todayDateKey()
+        val today = _todayDateKey.value
         if (shifted <= today) {
             _selectedDateKey.value = shifted
+            _displayedWeekStartKey.value = DateUtils.weekStartDateKey(shifted)
         }
     }
 
@@ -258,7 +339,9 @@ class ScannerViewModel(
                     result = current.result,
                     portionMultiplier = current.portionMultiplier
                 )
-                _selectedDateKey.value = DateUtils.todayDateKey()
+                val today = DateUtils.todayDateKey()
+                _selectedDateKey.value = today
+                _displayedWeekStartKey.value = DateUtils.weekStartDateKey(today)
                 _uiState.value = current.copy(
                     loggedEntryId = newId,
                     loggedMultiplier = current.portionMultiplier

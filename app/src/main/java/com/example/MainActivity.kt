@@ -7,12 +7,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
@@ -31,7 +36,7 @@ import com.example.ui.components.NotificationOnboardingDialog
 import com.example.ui.screens.AnalysisResultScreen
 import com.example.ui.screens.AnalyzingScreen
 import com.example.ui.screens.FeedbackErrorScreen
-import com.example.ui.screens.GoalSettingsScreen
+import com.example.ui.screens.NutriTab
 import com.example.ui.screens.ScannerHomeScreen
 import com.example.ui.theme.NutriScattoTheme
 import com.example.util.HydrationReminderManager
@@ -65,14 +70,17 @@ private fun NutriScattoApp() {
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val dailyGoal by viewModel.dailyGoal.collectAsStateWithLifecycle()
+    val weeklyCalendarState by viewModel.weeklyCalendarState.collectAsStateWithLifecycle()
     val selectedDateKey by viewModel.selectedDateKey.collectAsStateWithLifecycle()
     val selectedDateTotals by viewModel.selectedDateTotals.collectAsStateWithLifecycle()
     val selectedDateWaterGlasses by viewModel.selectedDateWaterGlasses.collectAsStateWithLifecycle()
     val diaryEntries by viewModel.selectedDateEntries.collectAsStateWithLifecycle()
     val todayTotals by viewModel.todayTotals.collectAsStateWithLifecycle()
+    val todayWaterGlasses by viewModel.todayWaterGlasses.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
+    var selectedTab by rememberSaveable { mutableStateOf(NutriTab.HOME) }
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
     var showNotificationOnboarding by rememberSaveable {
         mutableStateOf(!NotificationPreferences.hasShownNotificationOnboarding(context))
@@ -88,6 +96,17 @@ private fun NutriScattoApp() {
             NotificationPreferences.setMorningReminderEnabled(context, false)
             MorningReminderManager.cancel(context)
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshTodayIfNeeded()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(Unit) {
@@ -171,35 +190,38 @@ private fun NutriScattoApp() {
         )
     }
 
+    BackHandler(enabled = uiState is ScannerUiState.Idle && selectedTab != NutriTab.HOME) {
+        selectedTab = NutriTab.HOME
+    }
+
     when (val state = uiState) {
         is ScannerUiState.Idle -> {
             ScannerHomeScreen(
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
                 dailyGoal = dailyGoal,
+                todayTotals = todayTotals,
+                todayWaterGlasses = todayWaterGlasses,
+                weeklyCalendarState = weeklyCalendarState,
                 selectedDateKey = selectedDateKey,
                 selectedDateTotals = selectedDateTotals,
-                waterGlasses = selectedDateWaterGlasses,
+                selectedDateWaterGlasses = selectedDateWaterGlasses,
                 diaryEntries = diaryEntries,
                 recentScans = recentScans,
                 bannerMessage = bannerMessage,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
-                onEditGoalClick = viewModel::openGoalSettings,
+                onSaveGoal = viewModel::saveDailyGoal,
                 onAddWaterGlass = { viewModel.adjustSelectedDayWater(1) },
                 onRemoveWaterGlass = { viewModel.adjustSelectedDayWater(-1) },
-                onPrevDayClick = { viewModel.shiftSelectedDay(-1) },
-                onNextDayClick = { viewModel.shiftSelectedDay(1) },
+                onSelectDate = viewModel::selectDate,
+                onPrevWeekClick = { viewModel.shiftDisplayedWeek(-1) },
+                onNextWeekClick = { viewModel.shiftDisplayedWeek(1) },
+                onJumpToTodayClick = viewModel::jumpToToday,
                 onRemoveDiaryEntry = viewModel::removeDiaryEntry,
                 onOpenRecentScan = viewModel::openRecentScan,
                 onRemoveRecentScan = viewModel::removeRecentScan,
                 onDismissBanner = viewModel::dismissBannerMessage
-            )
-        }
-
-        is ScannerUiState.GoalSettings -> {
-            GoalSettingsScreen(
-                currentGoal = dailyGoal,
-                onSaveGoal = viewModel::saveDailyGoal,
-                onBackClick = viewModel::returnToScanner
             )
         }
 
