@@ -128,24 +128,24 @@ fun NutriFrostedPillBottomBar(
         if (isDark) {
             HazeStyle(
                 backgroundColor = colorScheme.surfaceContainerLow,
-                blurRadius = 24.dp,
-                noiseFactor = 0.06f,
+                blurRadius = 18.dp,
+                noiseFactor = 0.04f,
                 tints = listOf(
-                    HazeTint(Color(0xFF171E1A).copy(alpha = 0.66f)),
-                    HazeTint(Color(0xFF26302A).copy(alpha = 0.18f))
+                    HazeTint(Color(0xFF171E1A).copy(alpha = 0.28f)),
+                    HazeTint(Color.White.copy(alpha = 0.06f))
                 ),
-                fallbackTint = HazeTint(Color(0xFF171E1A).copy(alpha = 0.92f))
+                fallbackTint = HazeTint(Color(0xFF171E1A).copy(alpha = 0.72f))
             )
         } else {
             HazeStyle(
                 backgroundColor = colorScheme.surfaceContainerLowest,
-                blurRadius = 22.dp,
-                noiseFactor = 0.06f,
+                blurRadius = 18.dp,
+                noiseFactor = 0.04f,
                 tints = listOf(
-                    HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.62f)),
-                    HazeTint(Color.White.copy(alpha = 0.22f))
+                    HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.26f)),
+                    HazeTint(Color.White.copy(alpha = 0.12f))
                 ),
-                fallbackTint = HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.92f))
+                fallbackTint = HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.74f))
             )
         }
     }
@@ -154,24 +154,31 @@ fun NutriFrostedPillBottomBar(
         if (isDark) {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.20f),
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.05f)
+                    Color.White.copy(alpha = 0.34f),
+                    Color.White.copy(alpha = 0.12f),
+                    Color.White.copy(alpha = 0.18f)
                 )
             )
         } else {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.85f),
-                    colorScheme.outlineVariant.copy(alpha = 0.35f),
-                    colorScheme.outlineVariant.copy(alpha = 0.55f)
+                    Color.White.copy(alpha = 0.95f),
+                    Color.White.copy(alpha = 0.48f),
+                    colorScheme.outlineVariant.copy(alpha = 0.42f)
                 )
             )
         }
     }
 
-    val activeCapsuleColor = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.86f else 0.90f)
-    val activeCapsuleBorder = colorScheme.primary.copy(alpha = if (isDark) 0.28f else 0.14f)
+    val activeCapsuleColor = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.52f)
+    val activeCapsuleBorderBrush = remember(isDark, colorScheme.primary) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isDark) 0.26f else 0.72f),
+                colorScheme.primary.copy(alpha = 0.22f)
+            )
+        )
+    }
 
     Box(
         modifier = modifier
@@ -188,16 +195,16 @@ fun NutriFrostedPillBottomBar(
                 .fillMaxWidth()
                 .height(PillHeight)
                 .shadow(
-                    elevation = if (isDark) 14.dp else 12.dp,
+                    elevation = if (isDark) 12.dp else 10.dp,
                     shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.16f),
-                    spotColor = Color.Black.copy(alpha = if (isDark) 0.55f else 0.18f),
+                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.42f else 0.11f),
+                    spotColor = Color.Black.copy(alpha = if (isDark) 0.50f else 0.13f),
                     clip = false
                 )
                 .clip(CircleShape)
                 .hazeEffect(state = hazeState, style = glassStyle)
                 .border(
-                    width = 1.dp,
+                    width = 1.25.dp,
                     brush = specularBorderBrush,
                     shape = CircleShape
                 )
@@ -225,8 +232,8 @@ fun NutriFrostedPillBottomBar(
                         .clip(CircleShape)
                         .background(activeCapsuleColor)
                         .border(
-                            width = 0.75.dp,
-                            color = activeCapsuleBorder,
+                            width = 0.85.dp,
+                            brush = activeCapsuleBorderBrush,
                             shape = CircleShape
                         )
                 )
@@ -251,7 +258,7 @@ fun NutriFrostedPillBottomBar(
                             targetValue = if (isSelected) {
                                 colorScheme.onPrimaryContainer
                             } else {
-                                colorScheme.onSurfaceVariant
+                                colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.74f)
                             },
                             animationSpec = tween(durationMillis = 200),
                             label = "pill_content_color_${spec.tab.name}"

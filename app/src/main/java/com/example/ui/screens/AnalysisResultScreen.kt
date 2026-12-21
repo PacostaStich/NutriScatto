@@ -42,8 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,30 +74,33 @@ import com.example.model.DailyGoal
 import com.example.model.DailyTotals
 import com.example.model.FoodAnalysisResult
 import com.example.model.GoalImpactEvaluator
+import com.example.model.LoggedMealSnapshot
+import com.example.model.MealPortionAdjustment
 import com.example.model.NutritionValues
 import com.example.ui.components.GoalImpactBanner
 import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.MacroDistributionBar
+import com.example.ui.components.MealAdjustmentCard
 import com.example.ui.components.NutriGradeStrip
 import com.example.ui.components.formatGrams
 import com.example.ui.components.gradeColor
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
-import kotlin.math.roundToInt
-
-private val PORTION_MULTIPLIERS = listOf(0.5, 1.0, 1.5, 2.0)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalysisResultScreen(
     result: FoodAnalysisResult,
-    portionMultiplier: Double,
+    adjustment: MealPortionAdjustment,
     loggedEntryId: Long?,
-    loggedMultiplier: Double?,
+    loggedSnapshot: LoggedMealSnapshot?,
     dailyGoal: DailyGoal,
     todayTotals: DailyTotals,
-    onPortionMultiplierChange: (Double) -> Unit,
+    onPresetMultiplierSelect: (Double) -> Unit,
+    onWeightChange: (Int) -> Unit,
+    onCaloriesChange: (Int) -> Unit,
+    onResetAdjustment: () -> Unit,
     onAddToDiaryClick: () -> Unit,
     onRemoveFromDiaryClick: () -> Unit,
     onLeaveOutClick: () -> Unit,
@@ -109,19 +110,18 @@ fun AnalysisResultScreen(
 ) {
     BackHandler(onBack = onBackClick)
 
-    val scaledNutrition = remember(result, portionMultiplier) {
-        result.nutrition.scaled(portionMultiplier)
-    }
-    val scaledWeight = remember(result, portionMultiplier) {
-        (result.servingWeightOrVolume * portionMultiplier).roundToInt().coerceAtLeast(1)
+    val scaledNutrition = remember(result, adjustment) {
+        adjustment.effectiveNutrition(result)
     }
 
     val isLogged = loggedEntryId != null
-    val isLoggedAtCurrentPortion = isLogged && loggedMultiplier == portionMultiplier
+    val isLoggedAtCurrentValues = isLogged &&
+        loggedSnapshot?.weightOrVolume == adjustment.weightOrVolume &&
+        loggedSnapshot.caloriesKcal == adjustment.caloriesKcal
 
-    val baselineTotals = remember(todayTotals, isLogged, loggedMultiplier, result) {
-        if (isLogged && loggedMultiplier != null) {
-            val prev = result.nutrition.scaled(loggedMultiplier)
+    val baselineTotals = remember(todayTotals, isLogged, loggedSnapshot) {
+        if (isLogged && loggedSnapshot != null) {
+            val prev = loggedSnapshot.nutrition
             DailyTotals(
                 caloriesKcal = (todayTotals.caloriesKcal - prev.caloriesKcal).coerceAtLeast(0),
                 proteinGrams = (todayTotals.proteinGrams - prev.proteinGrams).coerceAtLeast(0.0),
@@ -188,7 +188,7 @@ fun AnalysisResultScreen(
             ResultBottomActionBar(
                 scaledCalories = scaledNutrition.caloriesKcal,
                 isLogged = isLogged,
-                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
                 onAddToDiaryClick = onAddToDiaryClick,
                 onRemoveFromDiaryClick = onRemoveFromDiaryClick,
                 onLeaveOutClick = onLeaveOutClick,
@@ -228,20 +228,23 @@ fun AnalysisResultScreen(
                         item(key = "photo_header") {
                             PhotoFoodHeaderCard(
                                 result = result,
-                                scaledWeight = scaledWeight,
-                                portionMultiplier = portionMultiplier
+                                adjustment = adjustment
                             )
                         }
                         item(key = "portion_bar") {
-                            PortionMultiplierCard(
-                                portionMultiplier = portionMultiplier,
-                                onSelect = onPortionMultiplierChange
+                            MealAdjustmentCard(
+                                result = result,
+                                adjustment = adjustment,
+                                onPresetMultiplierSelect = onPresetMultiplierSelect,
+                                onWeightChange = onWeightChange,
+                                onCaloriesChange = onCaloriesChange,
+                                onReset = onResetAdjustment
                             )
                         }
                         item(key = "goal_impact") {
                             GoalImpactBanner(
                                 impact = goalImpact,
-                                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                                isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
                                 onRemoveFromDiaryClick = onRemoveFromDiaryClick
                             )
                         }
@@ -316,20 +319,23 @@ fun AnalysisResultScreen(
                         item(key = "photo_header") {
                             PhotoFoodHeaderCard(
                                 result = result,
-                                scaledWeight = scaledWeight,
-                                portionMultiplier = portionMultiplier
+                                adjustment = adjustment
                             )
                         }
                         item(key = "portion_bar") {
-                            PortionMultiplierCard(
-                                portionMultiplier = portionMultiplier,
-                                onSelect = onPortionMultiplierChange
+                            MealAdjustmentCard(
+                                result = result,
+                                adjustment = adjustment,
+                                onPresetMultiplierSelect = onPresetMultiplierSelect,
+                                onWeightChange = onWeightChange,
+                                onCaloriesChange = onCaloriesChange,
+                                onReset = onResetAdjustment
                             )
                         }
                         item(key = "goal_impact") {
                             GoalImpactBanner(
                                 impact = goalImpact,
-                                isLoggedAtCurrentPortion = isLoggedAtCurrentPortion,
+                                isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
                                 onRemoveFromDiaryClick = onRemoveFromDiaryClick
                             )
                         }
@@ -376,8 +382,7 @@ fun AnalysisResultScreen(
 @Composable
 private fun PhotoFoodHeaderCard(
     result: FoodAnalysisResult,
-    scaledWeight: Int,
-    portionMultiplier: Double
+    adjustment: MealPortionAdjustment
 ) {
     val imageBitmap = remember(result.id) { result.photo.asImageBitmap() }
     val semantic = LocalNutriSemanticColors.current
@@ -420,66 +425,18 @@ private fun PhotoFoodHeaderCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            val servingLine = if (portionMultiplier == 1.0) {
-                result.servingDescription
-            } else {
-                "~$scaledWeight ${result.servingUnit} (${formatMultiplier(portionMultiplier)})"
-            }
+            val servingLine = adjustment.formatServingLabel(result)
+            val isCustomizedWithoutPreset = adjustment.isCustomized(result) &&
+                adjustment.activePresetMultiplier(result) == null
             Text(
-                text = stringResource(R.string.estimated_serving, servingLine),
+                text = if (isCustomizedWithoutPreset) {
+                    stringResource(R.string.custom_serving_label, servingLine)
+                } else {
+                    stringResource(R.string.estimated_serving, servingLine)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f)
             )
-        }
-    }
-}
-
-@Composable
-private fun PortionMultiplierCard(
-    portionMultiplier: Double,
-    onSelect: (Double) -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.portion_label),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                PORTION_MULTIPLIERS.forEach { mult ->
-                    val selected = mult == portionMultiplier
-                    FilterChip(
-                        selected = selected,
-                        onClick = { onSelect(mult) },
-                        label = {
-                            Text(
-                                text = formatMultiplier(mult),
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontFamily = MonoFontFamily
-                                )
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("portion_chip_${mult.toString().replace('.', '_')}")
-                    )
-                }
-            }
         }
     }
 }
@@ -1160,8 +1117,4 @@ private fun ResultBottomActionBar(
             }
         }
     }
-}
-
-private fun formatMultiplier(value: Double): String {
-    return if (value % 1.0 == 0.0) "${value.toInt()}x" else "${value}x"
 }

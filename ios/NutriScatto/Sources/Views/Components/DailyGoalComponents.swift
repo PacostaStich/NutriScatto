@@ -312,65 +312,82 @@ struct GoalImpactBanner: View {
 
 struct FoodLogEntryCard: View {
     let entry: FoodLogEntry
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
         let thumb = ImageUtils.loadThumbnail(fileName: entry.thumbnailFileName)
         let badgeColor = NutriTheme.gradeColor(entry.nutriGrade)
 
-        HStack(spacing: 12) {
-            if let thumb {
-                Image(uiImage: thumb)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 58, height: 58)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(NutriTheme.surfaceContainerHigh)
-                    Image(systemName: "fork.knife")
-                        .font(.system(size: 20))
-                        .foregroundColor(NutriTheme.onSurfaceVariant)
+        HStack(spacing: 10) {
+            Button(action: onEdit) {
+                HStack(spacing: 12) {
+                    if let thumb {
+                        Image(uiImage: thumb)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 58, height: 58)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    } else {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(NutriTheme.surfaceContainerHigh)
+                            Image(systemName: "fork.knife")
+                                .font(.system(size: 20))
+                                .foregroundColor(NutriTheme.onSurfaceVariant)
+                        }
+                        .frame(width: 58, height: 58)
+                    }
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(entry.foodName)
+                            .font(NutriTheme.body(15, weight: .semibold))
+                            .foregroundColor(NutriTheme.onSurface)
+                            .lineLimit(1)
+                        Text("\(entry.caloriesKcal) kcal • \(entry.servingLabel)")
+                            .font(NutriTheme.mono(12, weight: .bold))
+                            .foregroundColor(NutriTheme.secondary)
+                            .lineLimit(1)
+                        Text("P \(Int(entry.proteinGrams.rounded()))g  •  C \(Int(entry.carbsGrams.rounded()))g  •  G \(Int(entry.fatGrams.rounded()))g")
+                            .font(NutriTheme.mono(11, weight: .medium))
+                            .foregroundColor(NutriTheme.onSurfaceVariant)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Text(entry.nutriGrade.letter)
+                        .font(NutriTheme.mono(14, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 34, height: 34)
+                        .background(badgeColor)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
-                .frame(width: 58, height: 58)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(entry.foodName)
-                    .font(NutriTheme.body(15, weight: .semibold))
-                    .foregroundColor(NutriTheme.onSurface)
-                    .lineLimit(1)
-                Text("\(entry.caloriesKcal) kcal • \(entry.servingLabel)")
-                    .font(NutriTheme.mono(12, weight: .bold))
-                    .foregroundColor(NutriTheme.secondary)
-                    .lineLimit(1)
-                Text("P \(Int(entry.proteinGrams.rounded()))g  •  C \(Int(entry.carbsGrams.rounded()))g  •  G \(Int(entry.fatGrams.rounded()))g")
-                    .font(NutriTheme.mono(11, weight: .medium))
-                    .foregroundColor(NutriTheme.onSurfaceVariant)
-                    .lineLimit(1)
+            HStack(spacing: 0) {
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(NutriTheme.onSurfaceVariant)
+                        .frame(width: 34, height: 36)
+                }
+                .accessibilityLabel("Modifica grammi e calorie")
+
+                Button(action: onDelete) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 15))
+                        .foregroundColor(NutriTheme.onSurfaceVariant)
+                        .frame(width: 34, height: 36)
+                }
+                .accessibilityLabel("Rimuovi dal diario")
             }
-
-            Spacer(minLength: 4)
-
-            Text(entry.nutriGrade.letter)
-                .font(NutriTheme.mono(14, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 34, height: 34)
-                .background(badgeColor)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            Button(action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.system(size: 16))
-                    .foregroundColor(NutriTheme.onSurfaceVariant)
-                    .frame(width: 36, height: 36)
-            }
-            .accessibilityLabel("Rimuovi dal diario")
         }
         .padding(.leading, 12)
         .padding(.vertical, 12)
-        .padding(.trailing, 8)
+        .padding(.trailing, 6)
         .nutriCard(cornerRadius: 20)
     }
 }

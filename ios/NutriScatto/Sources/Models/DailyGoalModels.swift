@@ -194,6 +194,184 @@ struct FoodLogEntry: Identifiable, Codable, Equatable, Sendable {
     let healthScore: Int
     let nutriGrade: NutriGrade
     let thumbnailFileName: String?
+    let servingWeightOrVolume: Int?
+    let servingUnit: String?
+
+    init(
+        id: Int64,
+        dateKey: String,
+        timestampMs: Int64,
+        foodName: String,
+        category: String,
+        servingLabel: String,
+        portionMultiplier: Double,
+        caloriesKcal: Int,
+        proteinGrams: Double,
+        carbsGrams: Double,
+        fatGrams: Double,
+        healthScore: Int,
+        nutriGrade: NutriGrade,
+        thumbnailFileName: String?,
+        servingWeightOrVolume: Int? = nil,
+        servingUnit: String? = nil
+    ) {
+        self.id = id
+        self.dateKey = dateKey
+        self.timestampMs = timestampMs
+        self.foodName = foodName
+        self.category = category
+        self.servingLabel = servingLabel
+        self.portionMultiplier = portionMultiplier
+        self.caloriesKcal = caloriesKcal
+        self.proteinGrams = proteinGrams
+        self.carbsGrams = carbsGrams
+        self.fatGrams = fatGrams
+        self.healthScore = healthScore
+        self.nutriGrade = nutriGrade
+        self.thumbnailFileName = thumbnailFileName
+        self.servingWeightOrVolume = servingWeightOrVolume
+        self.servingUnit = servingUnit
+    }
+}
+
+enum ServingWeightParser {
+    private static let regex = try? NSRegularExpression(
+        pattern: #"(\d+)\s*(g|gr|grammi|ml)\b"#,
+        options: [.caseInsensitive]
+    )
+
+    static func parse(_ servingLabel: String) -> (Int, String)? {
+        guard let regex else { return nil }
+        let range = NSRange(servingLabel.startIndex..., in: servingLabel)
+        guard let match = regex.firstMatch(in: servingLabel, range: range),
+              let amountRange = Range(match.range(at: 1), in: servingLabel),
+              let unitRange = Range(match.range(at: 2), in: servingLabel),
+              let amount = Int(servingLabel[amountRange]),
+              amount >= MealLimits.minWeight else {
+            return nil
+        }
+        let rawUnit = servingLabel[unitRange].lowercased()
+        return (amount, rawUnit == "ml" ? "ml" : "g")
+    }
+}
+
+struct DiaryEntryEditDraft: Equatable, Sendable {
+    let baseWeight: Int?
+    let unit: String
+    var weightOrVolume: Int?
+    var caloriesKcal: Int
+    let baseCalories: Int
+    let baseProtein: Double
+    let baseCarbs: Double
+    let baseFat: Double
+    var calorieDensityFactor: Double = 1.0
+
+    private var scaleFactor: Double {
+        let weightRatio: Double
+        if let baseWeight, baseWeight > 0, let weightOrVolume {
+            weightRatio = Double(weightOrVolume) / Double(baseWeight)
+        } else {
+            weightRatio = 1.0
+        }
+        let raw = weightRatio * calorieDensityFactor
+        return (raw.isFinite && raw >= 0.0) ? raw : 1.0
+    }
+
+    var proteinGrams: Double {
+        ((baseProtein * scaleFactor) * 10.0).rounded() / 10.0
+    }
+
+    var carbsGrams: Double {
+        ((baseCarbs * scaleFactor) * 10.0).rounded() / 10.0
+    }
+
+    var fatGrams: Double {
+        ((baseFat * scaleFactor) * 10.0).rounded() / 10.0
+    }
+
+    func withWeight(_ newWeight: Int) -> DiaryEntryEditDraft {
+        let clampedWeight = min(MealLimits.maxWeight, max(MealLimits.minWeight, newWeight))
+        var updated = self
+        updated.weightOrVolume = clampedWeight
+        guard let baseWeight, baseWeight > 0 else {
+            return updated
+        }
+        let weightRatio = Double(clampedWeight) / Double(baseWeight)
+        if baseCalories > 0 {
+            updated.caloriesKcal = min(
+                MealLimits.maxCalories,
+                max(MealLimits.minCalories, Int((Double(baseCalories) * weightRatio * calorieDensityFactor).rounded()))
+            )
+        } else {
+            let prevWeight = max(MealLimits.minWeight, weightOrVolume ?? baseWeight)
+            updated.caloriesKcal = min(
+                MealLimits.maxCalories,
+                max(MealLimits.minCalories, Int((Double(caloriesKcal) * (Double(clampedWeight) / Double(prevWeight))).rounded()))
+            )
+        }
+        return updated
+    }
+
+    func withCalories(_ newCalories: Int) -> DiaryEntryEditDraft {
+        let clampedCalories = min(MealLimits.maxCalories, max(MealLimits.minCalories, newCalories))
+        let weightRatio: Double
+        if let baseWeight, baseWeight > 0, let weightOrVolume {
+            weightRatio = Double(weightOrVolume) / Double(baseWeight)
+        } else {
+            weightRatio = 1.0
+        }
+        let weightScaledBaseCalories = Double(baseCalories) * weightRatio
+        let nextDensity = weightScaledBaseCalories > 0.0
+            ? Double(clampedCalories) / weightScaledBaseCalories
+            : 1.0
+        var updated = self
+        updated.caloriesKcal = clampedCalories
+        updated.calorieDensityFactor = nextDensity
+        return updated
+    }
+
+    func resolvedServingLabel(originalLabel: String) -> String {
+        guard let currentWeight = weightOrVolume else { return originalLabel }
+        if baseWeight == nil || currentWeight != baseWeight {
+            return "\(currentWeight) \(unit)"
+        }
+        return originalLabel
+    }
+
+    func resolvedPortionMultiplier(originalMultiplier: Double) -> Double {
+        guard let baseWeight, baseWeight > 0, let weightOrVolume else {
+            return originalMultiplier
+        }
+        return originalMultiplier * (Double(weightOrVolume) / Double(baseWeight))
+    }
+
+    static func from(entry: FoodLogEntry) -> DiaryEntryEditDraft {
+        let parsed = ServingWeightParser.parse(entry.servingLabel)
+        let initialWeight: Int?
+        if let stored = entry.servingWeightOrVolume, stored >= MealLimits.minWeight {
+            initialWeight = stored
+        } else {
+            initialWeight = parsed?.0
+        }
+        let unit: String
+        if let storedUnit = entry.servingUnit, !storedUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            unit = storedUnit
+        } else {
+            unit = parsed?.1 ?? "g"
+        }
+        let initialCalories = min(MealLimits.maxCalories, max(MealLimits.minCalories, entry.caloriesKcal))
+        return DiaryEntryEditDraft(
+            baseWeight: initialWeight,
+            unit: unit,
+            weightOrVolume: initialWeight,
+            caloriesKcal: initialCalories,
+            baseCalories: initialCalories,
+            baseProtein: entry.proteinGrams,
+            baseCarbs: entry.carbsGrams,
+            baseFat: entry.fatGrams,
+            calorieDensityFactor: 1.0
+        )
+    }
 }
 
 enum GoalAlertLevel: String, Equatable, Sendable {

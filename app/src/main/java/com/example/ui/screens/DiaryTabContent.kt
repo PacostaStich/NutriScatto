@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,9 +35,11 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.DailyGoal
 import com.example.model.DailyTotals
+import com.example.model.DiaryEntryEditDraft
 import com.example.model.FoodLogEntry
 import com.example.model.WeeklyCalendarState
 import com.example.ui.components.DailyGoalDashboardCard
+import com.example.ui.components.EditDiaryMealSheet
 import com.example.ui.components.FoodLogEntryCard
 import com.example.ui.components.HydrationCounterCard
 import com.example.ui.components.WeeklyCalendarCard
@@ -57,6 +63,7 @@ fun DiaryTabContent(
     onPrevWeekClick: () -> Unit,
     onNextWeekClick: () -> Unit,
     onJumpToTodayClick: () -> Unit,
+    onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Unit,
     onRemoveDiaryEntry: (Long) -> Unit
 ) {
     val isToday = DateUtils.isToday(selectedDateKey)
@@ -67,6 +74,7 @@ fun DiaryTabContent(
     }
 
     val listState = rememberLazyListState()
+    var editingEntry by remember { mutableStateOf<FoodLogEntry?>(null) }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -179,6 +187,7 @@ fun DiaryTabContent(
                 items(diaryEntries, key = { "diary_${it.id}" }) { entry ->
                     FoodLogEntryCard(
                         entry = entry,
+                        onEdit = { editingEntry = entry },
                         onDelete = { onRemoveDiaryEntry(entry.id) }
                     )
                 }
@@ -192,6 +201,17 @@ fun DiaryTabContent(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+    }
+
+    editingEntry?.let { entry ->
+        EditDiaryMealSheet(
+            entry = entry,
+            onSave = { draft ->
+                onUpdateDiaryEntry(entry, draft)
+                editingEntry = null
+            },
+            onDismiss = { editingEntry = null }
+        )
     }
 }
 

@@ -48,7 +48,9 @@ data class FoodLogEntryEntity(
     val fatGrams: Double,
     val healthScore: Int,
     val nutriGrade: String,
-    val thumbnailPath: String?
+    val thumbnailPath: String?,
+    val servingWeightOrVolume: Int? = null,
+    val servingUnit: String? = null
 )
 
 @Entity(tableName = "daily_hydration")
@@ -82,11 +84,26 @@ interface NutritionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEntry(entry: FoodLogEntryEntity): Long
 
-    @Query("UPDATE food_log_entries SET servingLabel = :servingLabel, portionMultiplier = :portionMultiplier, caloriesKcal = :caloriesKcal, proteinGrams = :proteinGrams, carbsGrams = :carbsGrams, fatGrams = :fatGrams WHERE id = :id")
-    suspend fun updateEntryPortion(
+    @Query(
+        """
+        UPDATE food_log_entries
+        SET servingLabel = :servingLabel,
+            portionMultiplier = :portionMultiplier,
+            servingWeightOrVolume = :servingWeightOrVolume,
+            servingUnit = :servingUnit,
+            caloriesKcal = :caloriesKcal,
+            proteinGrams = :proteinGrams,
+            carbsGrams = :carbsGrams,
+            fatGrams = :fatGrams
+        WHERE id = :id
+        """
+    )
+    suspend fun updateEntryValues(
         id: Long,
         servingLabel: String,
         portionMultiplier: Double,
+        servingWeightOrVolume: Int?,
+        servingUnit: String?,
         caloriesKcal: Int,
         proteinGrams: Double,
         carbsGrams: Double,
@@ -136,7 +153,7 @@ interface NutritionDao {
         FoodLogEntryEntity::class,
         DailyHydrationEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class NutriScattoDatabase : RoomDatabase() {
@@ -164,6 +181,13 @@ abstract class NutriScattoDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE food_log_entries ADD COLUMN servingWeightOrVolume INTEGER")
+                db.execSQL("ALTER TABLE food_log_entries ADD COLUMN servingUnit TEXT")
+            }
+        }
+
         fun getInstance(context: Context): NutriScattoDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -171,7 +195,7 @@ abstract class NutriScattoDatabase : RoomDatabase() {
                     NutriScattoDatabase::class.java,
                     "nutriscatto_local.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

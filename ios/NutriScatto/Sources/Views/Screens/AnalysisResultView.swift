@@ -1,15 +1,17 @@
 import SwiftUI
+import UIKit
 
 struct AnalysisResultView: View {
-    private static let portionMultipliers: [Double] = [0.5, 1.0, 1.5, 2.0]
-
     let result: FoodAnalysisResult
-    let portionMultiplier: Double
+    let adjustment: MealPortionAdjustment
     let loggedEntryId: Int64?
-    let loggedMultiplier: Double?
+    let loggedSnapshot: LoggedMealSnapshot?
     let dailyGoal: DailyGoal
     let todayTotals: DailyTotals
-    let onPortionMultiplierChange: (Double) -> Void
+    let onPresetMultiplierSelect: (Double) -> Void
+    let onWeightChange: (Int) -> Void
+    let onCaloriesChange: (Int) -> Void
+    let onResetAdjustment: () -> Void
     let onAddToDiaryClick: () -> Void
     let onRemoveFromDiaryClick: () -> Void
     let onLeaveOutClick: () -> Void
@@ -18,19 +20,19 @@ struct AnalysisResultView: View {
     let onPickGalleryClick: () -> Void
 
     private var scaledNutrition: NutritionValues {
-        result.nutrition.scaled(by: portionMultiplier)
-    }
-
-    private var scaledWeight: Int {
-        max(1, Int((Double(result.servingWeightOrVolume) * portionMultiplier).rounded()))
+        adjustment.effectiveNutrition(for: result)
     }
 
     private var isLogged: Bool { loggedEntryId != nil }
-    private var isLoggedAtCurrentPortion: Bool { isLogged && loggedMultiplier == portionMultiplier }
+    private var isLoggedAtCurrentValues: Bool {
+        isLogged &&
+        loggedSnapshot?.weightOrVolume == adjustment.weightOrVolume &&
+        loggedSnapshot?.caloriesKcal == adjustment.caloriesKcal
+    }
 
     private var baselineTotals: DailyTotals {
-        guard isLogged, let loggedMultiplier else { return todayTotals }
-        let prev = result.nutrition.scaled(by: loggedMultiplier)
+        guard isLogged, let loggedSnapshot else { return todayTotals }
+        let prev = loggedSnapshot.nutrition
         return DailyTotals(
             caloriesKcal: max(0, todayTotals.caloriesKcal - prev.caloriesKcal),
             proteinGrams: max(0, todayTotals.proteinGrams - prev.proteinGrams),
@@ -54,10 +56,17 @@ struct AnalysisResultView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     photoFoodHeaderCard
-                    portionMultiplierCard
+                    MealAdjustmentCard(
+                        result: result,
+                        adjustment: adjustment,
+                        onPresetMultiplierSelect: onPresetMultiplierSelect,
+                        onWeightChange: onWeightChange,
+                        onCaloriesChange: onCaloriesChange,
+                        onReset: onResetAdjustment
+                    )
                     GoalImpactBanner(
                         impact: goalImpact,
-                        isLoggedAtCurrentPortion: isLoggedAtCurrentPortion,
+                        isLoggedAtCurrentPortion: isLoggedAtCurrentValues,
                         onRemoveFromDiaryClick: onRemoveFromDiaryClick
                     )
                     caloriesSummaryCard
@@ -83,6 +92,14 @@ struct AnalysisResultView: View {
             bottomActionBar
         }
         .background(NutriTheme.background.ignoresSafeArea())
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fatto") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
     }
 
     private var topBar: some View {
@@ -136,10 +153,10 @@ struct AnalysisResultView: View {
                     .foregroundColor(.white)
                     .lineLimit(2)
 
-                let servingLine = portionMultiplier == 1.0
-                    ? result.servingDescription
-                    : "~\(scaledWeight) \(result.servingUnit) (\(NutriFormat.multiplier(portionMultiplier)))"
-                Text("Porzione stimata: \(servingLine)")
+                let servingLine = adjustment.formatServingLabel(for: result)
+                let isCustomizedWithoutPreset = adjustment.isCustomized(for: result) &&
+                    adjustment.activePresetMultiplier(for: result) == nil
+                Text(isCustomizedWithoutPreset ? "Porzione: \(servingLine)" : "Porzione stimata: \(servingLine)")
                     .font(NutriTheme.body(13))
                     .foregroundColor(.white.opacity(0.9))
             }
@@ -147,36 +164,6 @@ struct AnalysisResultView: View {
         }
         .frame(height: 220)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-
-    private var portionMultiplierCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Moltiplicatore porzione")
-                .font(NutriTheme.body(12, weight: .medium))
-                .foregroundColor(NutriTheme.onSurfaceVariant)
-
-            HStack(spacing: 8) {
-                ForEach(Self.portionMultipliers, id: \.self) { mult in
-                    let selected = mult == portionMultiplier
-                    Button {
-                        onPortionMultiplierChange(mult)
-                    } label: {
-                        Text(NutriFormat.multiplier(mult))
-                            .font(NutriTheme.mono(14, weight: .bold))
-                            .foregroundColor(selected ? NutriTheme.onPrimary : NutriTheme.onSurface)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 40)
-                            .background(selected ? NutriTheme.primary : NutriTheme.surfaceContainerLowest)
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(NutriTheme.surfaceContainerLow)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var caloriesSummaryCard: some View {
@@ -468,7 +455,7 @@ struct AnalysisResultView: View {
     private var bottomActionBar: some View {
         VStack(spacing: 0) {
             Divider().overlay(NutriTheme.outlineVariant.opacity(0.4))
-            if !isLoggedAtCurrentPortion {
+            if !isLoggedAtCurrentValues {
                 HStack(spacing: 12) {
                     Button(action: isLogged ? onRemoveFromDiaryClick : onLeaveOutClick) {
                         HStack(spacing: 6) {

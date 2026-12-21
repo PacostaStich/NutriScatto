@@ -11,9 +11,12 @@ import com.example.data.NutriScattoDatabase
 import com.example.data.NutritionLogRepository
 import com.example.model.DailyGoal
 import com.example.model.DailyTotals
+import com.example.model.DiaryEntryEditDraft
 import com.example.model.FoodAnalysisOutcome
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
+import com.example.model.LoggedMealSnapshot
+import com.example.model.MealPortionAdjustment
 import com.example.model.ScannerUiState
 import com.example.model.WeeklyCalendarEvaluator
 import com.example.model.WeeklyCalendarState
@@ -265,9 +268,9 @@ class ScannerViewModel(
                         }
                         _uiState.value = ScannerUiState.Success(
                             result = result,
-                            portionMultiplier = 1.0,
+                            adjustment = MealPortionAdjustment.fromResult(result),
                             loggedEntryId = null,
-                            loggedMultiplier = null
+                            loggedSnapshot = null
                         )
                     }
                     is FoodAnalysisOutcome.NotFoodOrDrink -> {
@@ -315,36 +318,62 @@ class ScannerViewModel(
         _uiState.value = ScannerUiState.Idle
     }
 
-    fun setPortionMultiplier(multiplier: Double) {
-        val current = _uiState.value
-        if (current is ScannerUiState.Success) {
-            _uiState.value = current.copy(portionMultiplier = multiplier)
-        }
+    fun selectPresetMultiplier(multiplier: Double) {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        _uiState.value = current.copy(
+            adjustment = current.adjustment.withPresetMultiplier(current.result, multiplier)
+        )
+    }
+
+    fun updateMealWeight(weightOrVolume: Int) {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        _uiState.value = current.copy(
+            adjustment = current.adjustment.withWeight(current.result, weightOrVolume)
+        )
+    }
+
+    fun updateMealCalories(caloriesKcal: Int) {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        _uiState.value = current.copy(
+            adjustment = current.adjustment.withCalories(current.result, caloriesKcal)
+        )
+    }
+
+    fun resetMealAdjustment() {
+        val current = _uiState.value as? ScannerUiState.Success ?: return
+        _uiState.value = current.copy(
+            adjustment = MealPortionAdjustment.fromResult(current.result)
+        )
     }
 
     fun addCurrentScanToDiary() {
         val current = _uiState.value as? ScannerUiState.Success ?: return
         refreshTodayIfNeeded()
         viewModelScope.launch {
+            val snapshot = LoggedMealSnapshot(
+                weightOrVolume = current.adjustment.weightOrVolume,
+                caloriesKcal = current.adjustment.caloriesKcal,
+                nutrition = current.adjustment.effectiveNutrition(current.result)
+            )
             val existingId = current.loggedEntryId
             if (existingId != null) {
-                repository.updateLoggedPortion(
+                repository.updateLoggedMeal(
                     entryId = existingId,
                     result = current.result,
-                    portionMultiplier = current.portionMultiplier
+                    adjustment = current.adjustment
                 )
-                _uiState.value = current.copy(loggedMultiplier = current.portionMultiplier)
+                _uiState.value = current.copy(loggedSnapshot = snapshot)
             } else {
                 val newId = repository.addFoodToTodayLog(
                     result = current.result,
-                    portionMultiplier = current.portionMultiplier
+                    adjustment = current.adjustment
                 )
                 val today = DateUtils.todayDateKey()
                 _selectedDateKey.value = today
                 _displayedWeekStartKey.value = DateUtils.weekStartDateKey(today)
                 _uiState.value = current.copy(
                     loggedEntryId = newId,
-                    loggedMultiplier = current.portionMultiplier
+                    loggedSnapshot = snapshot
                 )
             }
         }
@@ -357,8 +386,29 @@ class ScannerViewModel(
             repository.removeEntry(entryId)
             _uiState.value = current.copy(
                 loggedEntryId = null,
-                loggedMultiplier = null
+                loggedSnapshot = null
             )
+        }
+    }
+
+    fun updateDiaryEntry(entry: FoodLogEntry, draft: DiaryEntryEditDraft) {
+        viewModelScope.launch {
+            repository.updateDiaryEntry(entry, draft)
+            val current = _uiState.value
+            if (current is ScannerUiState.Success && current.loggedEntryId == entry.id) {
+                val updatedWeight = draft.weightOrVolume ?: current.adjustment.weightOrVolume
+                val updatedAdjustment = current.adjustment
+                    .withWeight(current.result, updatedWeight)
+                    .withCalories(current.result, draft.caloriesKcal)
+                _uiState.value = current.copy(
+                    adjustment = updatedAdjustment,
+                    loggedSnapshot = LoggedMealSnapshot(
+                        weightOrVolume = updatedAdjustment.weightOrVolume,
+                        caloriesKcal = updatedAdjustment.caloriesKcal,
+                        nutrition = updatedAdjustment.effectiveNutrition(current.result)
+                    )
+                )
+            }
         }
     }
 
@@ -367,7 +417,7 @@ class ScannerViewModel(
             repository.removeEntry(entryId)
             val current = _uiState.value
             if (current is ScannerUiState.Success && current.loggedEntryId == entryId) {
-                _uiState.value = current.copy(loggedEntryId = null, loggedMultiplier = null)
+                _uiState.value = current.copy(loggedEntryId = null, loggedSnapshot = null)
             }
         }
     }
@@ -377,9 +427,9 @@ class ScannerViewModel(
         lastAnalyzedBitmap = result.photo
         _uiState.value = ScannerUiState.Success(
             result = result,
-            portionMultiplier = 1.0,
+            adjustment = MealPortionAdjustment.fromResult(result),
             loggedEntryId = null,
-            loggedMultiplier = null
+            loggedSnapshot = null
         )
     }
 

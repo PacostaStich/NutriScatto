@@ -22,15 +22,18 @@ struct RootView: View {
                     previewImage: image,
                     onCancelClick: viewModel.cancelAnalysis
                 )
-            case .success(let result, let multiplier, let loggedId, let loggedMult):
+            case .success(let result, let adjustment, let loggedId, let loggedSnapshot):
                 AnalysisResultView(
                     result: result,
-                    portionMultiplier: multiplier,
+                    adjustment: adjustment,
                     loggedEntryId: loggedId,
-                    loggedMultiplier: loggedMult,
+                    loggedSnapshot: loggedSnapshot,
                     dailyGoal: viewModel.dailyGoal,
                     todayTotals: viewModel.todayTotals,
-                    onPortionMultiplierChange: viewModel.setPortionMultiplier,
+                    onPresetMultiplierSelect: viewModel.selectPresetMultiplier,
+                    onWeightChange: viewModel.updateMealWeight,
+                    onCaloriesChange: viewModel.updateMealCalories,
+                    onResetAdjustment: viewModel.resetMealAdjustment,
                     onAddToDiaryClick: viewModel.addCurrentScanToDiary,
                     onRemoveFromDiaryClick: viewModel.removeCurrentScanFromDiary,
                     onLeaveOutClick: viewModel.returnToScanner,
@@ -139,6 +142,7 @@ struct RootView: View {
                 onPrevWeekClick: { viewModel.shiftDisplayedWeek(deltaWeeks: -1) },
                 onNextWeekClick: { viewModel.shiftDisplayedWeek(deltaWeeks: 1) },
                 onJumpToTodayClick: viewModel.jumpToToday,
+                onUpdateDiaryEntry: viewModel.updateDiaryEntry,
                 onRemoveDiaryEntry: viewModel.removeDiaryEntry
             )
             .tabItem {

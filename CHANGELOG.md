@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.4.0] - 2026-12-21
+
+### Nuove Funzionalità
+- **Modifica di grammi e calorie dei pasti (Android e iOS)**:
+  - **Schermata risultato analisi**: accanto ai preset rapidi (`0.5x`, `1x`, `1.5x`, `2x`), la nuova card *Porzione e valori* consente di regolare direttamente **Quantità (`g`/`ml`)** e **Calorie (`kcal`)** tramite input numerico o pulsanti `- / +` (`±10 g/ml`, `±25 kcal`) con pulsante **Ripristina** per tornare alla stima iniziale.
+  - **Modifica dei pasti nel Diario**: toccando una voce del diario (o la nuova icona matita) si apre un **Bottom Sheet** con modifica di quantità e calorie, anteprima live di **Proteine, Carboidrati e Grassi** e pulsante **Salva modifiche**.
+  - **Ricalcolo coerente senza drift**: modificare i grammi riscala proporzionalmente calorie e macro (preservando un'eventuale densità calorica personalizzata); modificare le calorie lascia fermi i grammi e riscala proporzionalmente i macro.
+  - **Migrazione database Room (`v2 → v3`)**: aggiunte le colonne nullable `servingWeightOrVolume` e `servingUnit` a `food_log_entries` (e campi opzionali retrocompatibili su iOS) con parser automatico per le voci precedenti.
+
+### Miglioramenti UX e Interfaccia
+- **Pillola flottante più trasparente stile Liquid Glass (Android)**: alleggerita la tinta del vetro (`~26–28%` con blur `18.dp`), resa semi-trasparente la capsula della tab attiva (`~48–52%`), definito un bordo speculare luminoso e migliorato il contrasto di icone ed etichette in tema chiaro e scuro. (La `TabView` nativa iOS resta invariata.)
+
 ## [v1.3.1] - 2026-12-21
 
 ### Miglioramenti UX e Interfaccia

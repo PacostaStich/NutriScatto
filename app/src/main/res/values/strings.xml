@@ -21,6 +21,14 @@
     <string name="analyzing_title">Analisi in corso…</string>
     <string name="analyzing_subtitle">Stiamo riconoscendo ingredienti, porzioni, calorie e profilo nutrizionale.</string>
     <string name="portion_label">Moltiplicatore porzione</string>
+    <string name="portion_and_values_title">Porzione e valori</string>
+    <string name="action_reset_estimate">Ripristina</string>
+    <string name="meal_weight_label">Quantità (%1$s)</string>
+    <string name="meal_calories_label">Calorie (kcal)</string>
+    <string name="meal_edit_hint">Cambiare i grammi aggiorna kcal e macro; cambiare le kcal ricalcola i macro.</string>
+    <string name="edit_meal_sheet_title">Modifica pasto</string>
+    <string name="action_save_changes">Salva modifiche</string>
+    <string name="custom_serving_label">Porzione: %1$s</string>
     <string name="estimated_serving">Porzione stimata: %1$s</string>
     <string name="calories_unit">kcal</string>
     <string name="daily_value_label">%1$d%% fabbisogno giornaliero</string>
@@ -78,6 +86,11 @@
     <string name="cd_prev_day">Giorno precedente</string>
     <string name="cd_next_day">Giorno successivo</string>
     <string name="cd_remove_from_diary">Rimuovi dal diario</string>
+    <string name="cd_edit_diary_entry">Modifica grammi e calorie</string>
+    <string name="cd_decrease_weight">Diminuisci quantità</string>
+    <string name="cd_increase_weight">Aumenta quantità</string>
+    <string name="cd_decrease_calories">Diminuisci calorie</string>
+    <string name="cd_increase_calories">Aumenta calorie</string>
 
     <!-- Scan Result Impact Banner & Log Decision -->
     <string name="impact_already_reached_title">Obiettivo giornaliero già raggiunto</string>
@@ -90,7 +103,7 @@
     <string name="impact_macro_warning_prefix">Superamento macro: %1$s</string>
     <string name="impact_logged_confirmation">Aggiunto al diario di oggi (+%1$d kcal)</string>
     <string name="action_add_to_diary">Aggiungi al diario (+%1$d kcal)</string>
-    <string name="action_update_in_diary">Aggiorna porzione (+%1$d kcal)</string>
+    <string name="action_update_in_diary">Aggiorna (+%1$d kcal)</string>
     <string name="action_leave_out">Lascia fuori</string>
     <string name="action_added_to_diary">Nel diario di oggi</string>
     <string name="action_remove_from_diary">Rimuovi dal diario</string>

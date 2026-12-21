@@ -14,7 +14,10 @@ struct DiaryTabView: View {
     let onPrevWeekClick: () -> Void
     let onNextWeekClick: () -> Void
     let onJumpToTodayClick: () -> Void
+    let onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Void
     let onRemoveDiaryEntry: (Int64) -> Void
+
+    @State private var editingEntry: FoodLogEntry?
 
     private var isToday: Bool { DateUtils.isToday(selectedDateKey) }
 
@@ -85,9 +88,11 @@ struct DiaryTabView: View {
                 } else {
                     VStack(spacing: 12) {
                         ForEach(diaryEntries) { entry in
-                            FoodLogEntryCard(entry: entry) {
-                                onRemoveDiaryEntry(entry.id)
-                            }
+                            FoodLogEntryCard(
+                                entry: entry,
+                                onEdit: { editingEntry = entry },
+                                onDelete: { onRemoveDiaryEntry(entry.id) }
+                            )
                         }
                     }
                 }
@@ -99,6 +104,18 @@ struct DiaryTabView: View {
             .frame(maxWidth: .infinity)
         }
         .background(NutriTheme.background.ignoresSafeArea())
+        .sheet(item: $editingEntry) { entry in
+            EditDiaryMealSheet(
+                entry: entry,
+                onSave: { draft in
+                    onUpdateDiaryEntry(entry, draft)
+                    editingEntry = nil
+                },
+                onDismiss: {
+                    editingEntry = nil
+                }
+            )
+        }
     }
 
     private var emptyDiaryCard: some View {

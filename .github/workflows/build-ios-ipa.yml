@@ -6,7 +6,7 @@ on:
       version:
         description: "Release version string (without leading v)"
         required: false
-        default: "1.3.0"
+        default: ""
         type: string
   push:
     branches:
@@ -27,7 +27,15 @@ jobs:
       - name: Determine version
         id: meta
         run: |
-          VERSION="${{ inputs.version || '1.3.0' }}"
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="$(grep -E '^[[:space:]]*MARKETING_VERSION:' ios/project.yml | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')"
+          fi
+          if [ -z "${VERSION}" ]; then
+            echo "::error::Unable to determine release version from inputs or ios/project.yml."
+            exit 1
+          fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Building NutriScatto iOS v${VERSION}"
 

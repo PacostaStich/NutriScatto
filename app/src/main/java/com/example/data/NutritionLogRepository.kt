@@ -5,19 +5,20 @@ import com.example.model.ActivityLevel
 import com.example.model.BiologicalSex
 import com.example.model.DailyGoal
 import com.example.model.DayLogAggregate
+import com.example.model.DiaryEntryEditDraft
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.HydrationReminderInterval
 import com.example.model.MAX_DAILY_WATER_GLASSES
 import com.example.model.MAX_WATER_GLASSES_TARGET
 import com.example.model.MIN_WATER_GLASSES_TARGET
+import com.example.model.MealPortionAdjustment
 import com.example.model.NutriGrade
 import com.example.model.WeightGoal
 import com.example.util.DateUtils
 import com.example.util.ImageUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlin.math.roundToInt
 
 class NutritionLogRepository(
     private val context: Context,
@@ -72,7 +73,9 @@ class NutritionLogRepository(
                     fatGrams = entity.fatGrams,
                     healthScore = entity.healthScore,
                     nutriGrade = NutriGrade.fromString(entity.nutriGrade),
-                    thumbnailPath = entity.thumbnailPath
+                    thumbnailPath = entity.thumbnailPath,
+                    servingWeightOrVolume = entity.servingWeightOrVolume,
+                    servingUnit = entity.servingUnit
                 )
             }
         }
@@ -147,15 +150,11 @@ class NutritionLogRepository(
 
     suspend fun addFoodToTodayLog(
         result: FoodAnalysisResult,
-        portionMultiplier: Double
+        adjustment: MealPortionAdjustment
     ): Long {
-        val scaled = result.nutrition.scaled(portionMultiplier)
-        val scaledWeight = (result.servingWeightOrVolume * portionMultiplier).roundToInt().coerceAtLeast(1)
-        val servingLabel = if (portionMultiplier == 1.0) {
-            result.servingDescription
-        } else {
-            "~$scaledWeight ${result.servingUnit} (${formatMultiplierLabel(portionMultiplier)})"
-        }
+        val scaled = adjustment.effectiveNutrition(result)
+        val unit = result.servingUnit.ifBlank { "g" }
+        val servingLabel = adjustment.formatServingLabel(result)
         val thumbPath = ImageUtils.saveLogThumbnail(context, result.photo)
 
         return dao.insertEntry(
@@ -165,38 +164,58 @@ class NutritionLogRepository(
                 foodName = result.foodName,
                 category = result.category,
                 servingLabel = servingLabel,
-                portionMultiplier = portionMultiplier,
+                portionMultiplier = adjustment.effectivePortionMultiplier(result),
                 caloriesKcal = scaled.caloriesKcal,
                 proteinGrams = scaled.proteinGrams,
                 carbsGrams = scaled.carbsGrams,
                 fatGrams = scaled.fatGrams,
                 healthScore = result.healthScore,
                 nutriGrade = result.nutriGrade.letter,
-                thumbnailPath = thumbPath
+                thumbnailPath = thumbPath,
+                servingWeightOrVolume = adjustment.weightOrVolume,
+                servingUnit = unit
             )
         )
     }
 
-    suspend fun updateLoggedPortion(
+    suspend fun updateLoggedMeal(
         entryId: Long,
         result: FoodAnalysisResult,
-        portionMultiplier: Double
+        adjustment: MealPortionAdjustment
     ) {
-        val scaled = result.nutrition.scaled(portionMultiplier)
-        val scaledWeight = (result.servingWeightOrVolume * portionMultiplier).roundToInt().coerceAtLeast(1)
-        val servingLabel = if (portionMultiplier == 1.0) {
-            result.servingDescription
-        } else {
-            "~$scaledWeight ${result.servingUnit} (${formatMultiplierLabel(portionMultiplier)})"
-        }
-        dao.updateEntryPortion(
+        val scaled = adjustment.effectiveNutrition(result)
+        val unit = result.servingUnit.ifBlank { "g" }
+        val servingLabel = adjustment.formatServingLabel(result)
+        dao.updateEntryValues(
             id = entryId,
             servingLabel = servingLabel,
-            portionMultiplier = portionMultiplier,
+            portionMultiplier = adjustment.effectivePortionMultiplier(result),
+            servingWeightOrVolume = adjustment.weightOrVolume,
+            servingUnit = unit,
             caloriesKcal = scaled.caloriesKcal,
             proteinGrams = scaled.proteinGrams,
             carbsGrams = scaled.carbsGrams,
             fatGrams = scaled.fatGrams
+        )
+    }
+
+    suspend fun updateDiaryEntry(
+        entry: FoodLogEntry,
+        draft: DiaryEntryEditDraft
+    ) {
+        val servingLabel = draft.resolvedServingLabel(entry.servingLabel)
+        val portionMultiplier = draft.resolvedPortionMultiplier(entry.portionMultiplier)
+        val resolvedUnit = if (draft.weightOrVolume != null) draft.unit else entry.servingUnit
+        dao.updateEntryValues(
+            id = entry.id,
+            servingLabel = servingLabel,
+            portionMultiplier = portionMultiplier,
+            servingWeightOrVolume = draft.weightOrVolume,
+            servingUnit = resolvedUnit,
+            caloriesKcal = draft.caloriesKcal,
+            proteinGrams = draft.proteinGrams,
+            carbsGrams = draft.carbsGrams,
+            fatGrams = draft.fatGrams
         )
     }
 
@@ -205,7 +224,4 @@ class NutritionLogRepository(
         dao.deleteEntryById(entryId)
         ImageUtils.deleteThumbnail(thumbPath)
     }
-
-    private fun formatMultiplierLabel(value: Double): String =
-        if (value % 1.0 == 0.0) "${value.toInt()}x" else "${value}x"
 }

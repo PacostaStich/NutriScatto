@@ -197,9 +197,9 @@ final class ScannerViewModel: ObservableObject {
                     }
                     uiState = .success(
                         result: result,
-                        portionMultiplier: 1.0,
+                        adjustment: MealPortionAdjustment.from(result: result),
                         loggedEntryId: nil,
-                        loggedMultiplier: nil
+                        loggedSnapshot: nil
                     )
                 case .notFoodOrDrink(let explanation):
                     uiState = .notFood(previewImage: prepared, explanation: explanation)
@@ -230,62 +230,131 @@ final class ScannerViewModel: ObservableObject {
         uiState = .idle
     }
 
-    func setPortionMultiplier(_ multiplier: Double) {
-        guard case .success(let result, _, let loggedId, let loggedMult) = uiState else { return }
+    func selectPresetMultiplier(_ multiplier: Double) {
+        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
         uiState = .success(
             result: result,
-            portionMultiplier: multiplier,
+            adjustment: adjustment.withPresetMultiplier(multiplier, for: result),
             loggedEntryId: loggedId,
-            loggedMultiplier: loggedMult
+            loggedSnapshot: loggedSnapshot
+        )
+    }
+
+    func updateMealWeight(_ weightOrVolume: Int) {
+        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
+        uiState = .success(
+            result: result,
+            adjustment: adjustment.withWeight(weightOrVolume, for: result),
+            loggedEntryId: loggedId,
+            loggedSnapshot: loggedSnapshot
+        )
+    }
+
+    func updateMealCalories(_ caloriesKcal: Int) {
+        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
+        uiState = .success(
+            result: result,
+            adjustment: adjustment.withCalories(caloriesKcal, for: result),
+            loggedEntryId: loggedId,
+            loggedSnapshot: loggedSnapshot
+        )
+    }
+
+    func resetMealAdjustment() {
+        guard case .success(let result, _, let loggedId, let loggedSnapshot) = uiState else { return }
+        uiState = .success(
+            result: result,
+            adjustment: MealPortionAdjustment.from(result: result),
+            loggedEntryId: loggedId,
+            loggedSnapshot: loggedSnapshot
         )
     }
 
     func addCurrentScanToDiary() {
-        guard case .success(let result, let multiplier, let loggedId, _) = uiState else { return }
+        guard case .success(let result, let adjustment, let loggedId, _) = uiState else { return }
         refreshTodayIfNeeded()
+        let snapshot = LoggedMealSnapshot(
+            weightOrVolume: adjustment.weightOrVolume,
+            caloriesKcal: adjustment.caloriesKcal,
+            nutrition: adjustment.effectiveNutrition(for: result)
+        )
         if let existingId = loggedId {
-            store.updateLoggedPortion(entryId: existingId, result: result, portionMultiplier: multiplier)
+            store.updateLoggedMeal(entryId: existingId, result: result, adjustment: adjustment)
             uiState = .success(
                 result: result,
-                portionMultiplier: multiplier,
+                adjustment: adjustment,
                 loggedEntryId: existingId,
-                loggedMultiplier: multiplier
+                loggedSnapshot: snapshot
             )
         } else {
-            let newId = store.addFoodToTodayLog(result: result, portionMultiplier: multiplier)
+            let newId = store.addFoodToTodayLog(result: result, adjustment: adjustment)
             selectedDateKey = todayDateKey
             displayedWeekStartKey = DateUtils.weekStartDateKey(todayDateKey)
             uiState = .success(
                 result: result,
-                portionMultiplier: multiplier,
+                adjustment: adjustment,
                 loggedEntryId: newId,
-                loggedMultiplier: multiplier
+                loggedSnapshot: snapshot
             )
         }
         refreshAllData()
     }
 
     func removeCurrentScanFromDiary() {
-        guard case .success(let result, let multiplier, let loggedId, _) = uiState,
+        guard case .success(let result, let adjustment, let loggedId, _) = uiState,
               let entryId = loggedId else { return }
         store.removeEntry(entryId: entryId)
         uiState = .success(
             result: result,
-            portionMultiplier: multiplier,
+            adjustment: adjustment,
             loggedEntryId: nil,
-            loggedMultiplier: nil
+            loggedSnapshot: nil
         )
+        refreshAllData()
+    }
+
+    func updateDiaryEntry(_ entry: FoodLogEntry, draft: DiaryEntryEditDraft) {
+        let resolvedLabel = draft.resolvedServingLabel(originalLabel: entry.servingLabel)
+        let resolvedMultiplier = draft.resolvedPortionMultiplier(originalMultiplier: entry.portionMultiplier)
+        let resolvedUnit = (draft.weightOrVolume != nil) ? draft.unit : entry.servingUnit
+        store.updateDiaryEntry(
+            entryId: entry.id,
+            servingLabel: resolvedLabel,
+            portionMultiplier: resolvedMultiplier,
+            servingWeightOrVolume: draft.weightOrVolume,
+            servingUnit: resolvedUnit,
+            caloriesKcal: draft.caloriesKcal,
+            proteinGrams: draft.proteinGrams,
+            carbsGrams: draft.carbsGrams,
+            fatGrams: draft.fatGrams
+        )
+        if case .success(let result, let adjustment, let loggedId, _) = uiState, loggedId == entry.id {
+            let updatedWeight = draft.weightOrVolume ?? adjustment.weightOrVolume
+            let updatedAdjustment = adjustment
+                .withWeight(updatedWeight, for: result)
+                .withCalories(draft.caloriesKcal, for: result)
+            uiState = .success(
+                result: result,
+                adjustment: updatedAdjustment,
+                loggedEntryId: loggedId,
+                loggedSnapshot: LoggedMealSnapshot(
+                    weightOrVolume: updatedAdjustment.weightOrVolume,
+                    caloriesKcal: updatedAdjustment.caloriesKcal,
+                    nutrition: updatedAdjustment.effectiveNutrition(for: result)
+                )
+            )
+        }
         refreshAllData()
     }
 
     func removeDiaryEntry(_ entryId: Int64) {
         store.removeEntry(entryId: entryId)
-        if case .success(let result, let multiplier, let loggedId, _) = uiState, loggedId == entryId {
+        if case .success(let result, let adjustment, let loggedId, _) = uiState, loggedId == entryId {
             uiState = .success(
                 result: result,
-                portionMultiplier: multiplier,
+                adjustment: adjustment,
                 loggedEntryId: nil,
-                loggedMultiplier: nil
+                loggedSnapshot: nil
             )
         }
         refreshAllData()
@@ -296,9 +365,9 @@ final class ScannerViewModel: ObservableObject {
         lastAnalyzedImage = result.photo
         uiState = .success(
             result: result,
-            portionMultiplier: 1.0,
+            adjustment: MealPortionAdjustment.from(result: result),
             loggedEntryId: nil,
-            loggedMultiplier: nil
+            loggedSnapshot: nil
         )
     }
 

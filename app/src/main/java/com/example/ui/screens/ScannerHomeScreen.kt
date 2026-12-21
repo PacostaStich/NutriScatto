@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.DailyGoal
 import com.example.model.DailyTotals
+import com.example.model.DiaryEntryEditDraft
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.WeeklyCalendarState
@@ -109,6 +110,7 @@ fun ScannerHomeScreen(
     onPrevWeekClick: () -> Unit,
     onNextWeekClick: () -> Unit,
     onJumpToTodayClick: () -> Unit,
+    onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Unit,
     onRemoveDiaryEntry: (Long) -> Unit,
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
@@ -175,6 +177,7 @@ fun ScannerHomeScreen(
                                 onPrevWeekClick = onPrevWeekClick,
                                 onNextWeekClick = onNextWeekClick,
                                 onJumpToTodayClick = onJumpToTodayClick,
+                                onUpdateDiaryEntry = onUpdateDiaryEntry,
                                 onRemoveDiaryEntry = onRemoveDiaryEntry
                             )
                         }

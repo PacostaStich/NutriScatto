@@ -149,8 +149,130 @@ data class FoodLogEntry(
     val fatGrams: Double,
     val healthScore: Int,
     val nutriGrade: NutriGrade,
-    val thumbnailPath: String?
+    val thumbnailPath: String?,
+    val servingWeightOrVolume: Int? = null,
+    val servingUnit: String? = null
 )
+
+object ServingWeightParser {
+    private val pattern = Regex("""(\d+)\s*(g|gr|grammi|ml)\b""", RegexOption.IGNORE_CASE)
+
+    fun parse(servingLabel: String): Pair<Int, String>? {
+        val match = pattern.find(servingLabel) ?: return null
+        val amount = match.groupValues[1].toIntOrNull() ?: return null
+        if (amount < MIN_MEAL_WEIGHT) return null
+        val rawUnit = match.groupValues[2].lowercase()
+        val normalizedUnit = if (rawUnit == "ml") "ml" else "g"
+        return amount to normalizedUnit
+    }
+}
+
+data class DiaryEntryEditDraft(
+    val baseWeight: Int?,
+    val unit: String,
+    val weightOrVolume: Int?,
+    val caloriesKcal: Int,
+    val baseCalories: Int,
+    val baseProtein: Double,
+    val baseCarbs: Double,
+    val baseFat: Double,
+    val calorieDensityFactor: Double = 1.0
+) {
+    private fun scaleFactor(): Double {
+        val weightRatio = if (baseWeight != null && baseWeight > 0 && weightOrVolume != null) {
+            weightOrVolume.toDouble() / baseWeight.toDouble()
+        } else {
+            1.0
+        }
+        val raw = weightRatio * calorieDensityFactor
+        return if (raw.isFinite() && raw >= 0.0) raw else 1.0
+    }
+
+    val proteinGrams: Double
+        get() = (baseProtein * scaleFactor() * 10.0).roundToInt() / 10.0
+
+    val carbsGrams: Double
+        get() = (baseCarbs * scaleFactor() * 10.0).roundToInt() / 10.0
+
+    val fatGrams: Double
+        get() = (baseFat * scaleFactor() * 10.0).roundToInt() / 10.0
+
+    fun withWeight(newWeight: Int): DiaryEntryEditDraft {
+        val clampedWeight = newWeight.coerceIn(MIN_MEAL_WEIGHT, MAX_MEAL_WEIGHT)
+        if (baseWeight == null || baseWeight <= 0) {
+            return copy(weightOrVolume = clampedWeight)
+        }
+        val weightRatio = clampedWeight.toDouble() / baseWeight.toDouble()
+        val nextCalories = if (baseCalories > 0) {
+            (baseCalories * weightRatio * calorieDensityFactor).roundToInt()
+                .coerceIn(MIN_MEAL_CALORIES, MAX_MEAL_CALORIES)
+        } else {
+            val prevWeight = (weightOrVolume ?: baseWeight).coerceAtLeast(MIN_MEAL_WEIGHT)
+            (caloriesKcal * (clampedWeight.toDouble() / prevWeight.toDouble())).roundToInt()
+                .coerceIn(MIN_MEAL_CALORIES, MAX_MEAL_CALORIES)
+        }
+        return copy(
+            weightOrVolume = clampedWeight,
+            caloriesKcal = nextCalories
+        )
+    }
+
+    fun withCalories(newCalories: Int): DiaryEntryEditDraft {
+        val clampedCalories = newCalories.coerceIn(MIN_MEAL_CALORIES, MAX_MEAL_CALORIES)
+        val weightRatio = if (baseWeight != null && baseWeight > 0 && weightOrVolume != null) {
+            weightOrVolume.toDouble() / baseWeight.toDouble()
+        } else {
+            1.0
+        }
+        val weightScaledBaseCalories = baseCalories * weightRatio
+        val nextDensity = if (weightScaledBaseCalories > 0.0) {
+            clampedCalories.toDouble() / weightScaledBaseCalories
+        } else {
+            1.0
+        }
+        return copy(
+            caloriesKcal = clampedCalories,
+            calorieDensityFactor = nextDensity
+        )
+    }
+
+    fun resolvedServingLabel(originalLabel: String): String {
+        val currentWeight = weightOrVolume ?: return originalLabel
+        return if (baseWeight == null || currentWeight != baseWeight) {
+            "$currentWeight $unit"
+        } else {
+            originalLabel
+        }
+    }
+
+    fun resolvedPortionMultiplier(originalMultiplier: Double): Double {
+        return if (baseWeight != null && baseWeight > 0 && weightOrVolume != null) {
+            originalMultiplier * (weightOrVolume.toDouble() / baseWeight.toDouble())
+        } else {
+            originalMultiplier
+        }
+    }
+
+    companion object {
+        fun fromEntry(entry: FoodLogEntry): DiaryEntryEditDraft {
+            val parsed = ServingWeightParser.parse(entry.servingLabel)
+            val initialWeight = entry.servingWeightOrVolume?.takeIf { it >= MIN_MEAL_WEIGHT } ?: parsed?.first
+            val unit = entry.servingUnit?.takeIf { it.isNotBlank() } ?: parsed?.second ?: "g"
+            val initialCalories = entry.caloriesKcal.coerceIn(MIN_MEAL_CALORIES, MAX_MEAL_CALORIES)
+            return DiaryEntryEditDraft(
+                baseWeight = initialWeight,
+                unit = unit,
+                weightOrVolume = initialWeight,
+                caloriesKcal = initialCalories,
+                baseCalories = initialCalories,
+                baseProtein = entry.proteinGrams,
+                baseCarbs = entry.carbsGrams,
+                baseFat = entry.fatGrams,
+                calorieDensityFactor = 1.0
+            )
+        }
+    }
+}
 
 enum class GoalAlertLevel {
     SAFE,

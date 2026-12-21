@@ -102,12 +102,10 @@ final class NutritionLogStore {
     }
 
     @discardableResult
-    func addFoodToTodayLog(result: FoodAnalysisResult, portionMultiplier: Double) -> Int64 {
-        let scaled = result.nutrition.scaled(by: portionMultiplier)
-        let scaledWeight = max(1, Int((Double(result.servingWeightOrVolume) * portionMultiplier).rounded()))
-        let servingLabel = portionMultiplier == 1.0
-            ? result.servingDescription
-            : "~\(scaledWeight) \(result.servingUnit) (\(NutriFormat.multiplier(portionMultiplier)))"
+    func addFoodToTodayLog(result: FoodAnalysisResult, adjustment: MealPortionAdjustment) -> Int64 {
+        let scaled = adjustment.effectiveNutrition(for: result)
+        let unit = result.servingUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "g" : result.servingUnit
+        let servingLabel = adjustment.formatServingLabel(for: result)
         let nextId = (entries.map(\.id).max() ?? 0) + 1
         let thumbnailName = ImageUtils.saveThumbnail(result.photo, id: "\(nextId)_\(Int64(Date().timeIntervalSince1970))")
         let entry = FoodLogEntry(
@@ -117,28 +115,62 @@ final class NutritionLogStore {
             foodName: result.foodName,
             category: result.category,
             servingLabel: servingLabel,
-            portionMultiplier: portionMultiplier,
+            portionMultiplier: adjustment.effectivePortionMultiplier(for: result),
             caloriesKcal: scaled.caloriesKcal,
             proteinGrams: scaled.proteinGrams,
             carbsGrams: scaled.carbsGrams,
             fatGrams: scaled.fatGrams,
             healthScore: result.healthScore,
             nutriGrade: result.nutriGrade,
-            thumbnailFileName: thumbnailName
+            thumbnailFileName: thumbnailName,
+            servingWeightOrVolume: adjustment.weightOrVolume,
+            servingUnit: unit
         )
         entries.insert(entry, at: 0)
         persist(entries, to: entriesFileURL)
         return nextId
     }
 
-    func updateLoggedPortion(entryId: Int64, result: FoodAnalysisResult, portionMultiplier: Double) {
+    func updateLoggedMeal(entryId: Int64, result: FoodAnalysisResult, adjustment: MealPortionAdjustment) {
         guard let idx = entries.firstIndex(where: { $0.id == entryId }) else { return }
         let existing = entries[idx]
-        let scaled = result.nutrition.scaled(by: portionMultiplier)
-        let scaledWeight = max(1, Int((Double(result.servingWeightOrVolume) * portionMultiplier).rounded()))
-        let servingLabel = portionMultiplier == 1.0
-            ? result.servingDescription
-            : "~\(scaledWeight) \(result.servingUnit) (\(NutriFormat.multiplier(portionMultiplier)))"
+        let scaled = adjustment.effectiveNutrition(for: result)
+        let unit = result.servingUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "g" : result.servingUnit
+        let servingLabel = adjustment.formatServingLabel(for: result)
+        entries[idx] = FoodLogEntry(
+            id: existing.id,
+            dateKey: existing.dateKey,
+            timestampMs: existing.timestampMs,
+            foodName: existing.foodName,
+            category: existing.category,
+            servingLabel: servingLabel,
+            portionMultiplier: adjustment.effectivePortionMultiplier(for: result),
+            caloriesKcal: scaled.caloriesKcal,
+            proteinGrams: scaled.proteinGrams,
+            carbsGrams: scaled.carbsGrams,
+            fatGrams: scaled.fatGrams,
+            healthScore: existing.healthScore,
+            nutriGrade: existing.nutriGrade,
+            thumbnailFileName: existing.thumbnailFileName,
+            servingWeightOrVolume: adjustment.weightOrVolume,
+            servingUnit: unit
+        )
+        persist(entries, to: entriesFileURL)
+    }
+
+    func updateDiaryEntry(
+        entryId: Int64,
+        servingLabel: String,
+        portionMultiplier: Double,
+        servingWeightOrVolume: Int?,
+        servingUnit: String?,
+        caloriesKcal: Int,
+        proteinGrams: Double,
+        carbsGrams: Double,
+        fatGrams: Double
+    ) {
+        guard let idx = entries.firstIndex(where: { $0.id == entryId }) else { return }
+        let existing = entries[idx]
         entries[idx] = FoodLogEntry(
             id: existing.id,
             dateKey: existing.dateKey,
@@ -147,13 +179,15 @@ final class NutritionLogStore {
             category: existing.category,
             servingLabel: servingLabel,
             portionMultiplier: portionMultiplier,
-            caloriesKcal: scaled.caloriesKcal,
-            proteinGrams: scaled.proteinGrams,
-            carbsGrams: scaled.carbsGrams,
-            fatGrams: scaled.fatGrams,
+            caloriesKcal: caloriesKcal,
+            proteinGrams: proteinGrams,
+            carbsGrams: carbsGrams,
+            fatGrams: fatGrams,
             healthScore: existing.healthScore,
             nutriGrade: existing.nutriGrade,
-            thumbnailFileName: existing.thumbnailFileName
+            thumbnailFileName: existing.thumbnailFileName,
+            servingWeightOrVolume: servingWeightOrVolume,
+            servingUnit: servingUnit
         )
         persist(entries, to: entriesFileURL)
     }
