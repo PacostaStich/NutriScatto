@@ -1,11 +1,10 @@
 # NutriScatto
 
-**Analisi nutrizionale e valutazione della salubrità di cibi e bevande tramite fotocamera e IA su Android e iOS.**
+App open source per Android e iOS che stima calorie, valori nutrizionali e qualità di un pasto partendo da una foto o da una breve descrizione scritta, con diario alimentare e tracciamento dell'acqua.
 
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2016%2B-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
-[![Material 3](https://img.shields.io/badge/UI-Material%203-1E4D3B)](https://m3.material.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -15,67 +14,62 @@
   <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStichh/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps con audio (MP4)</a></em></p>
 </div>
 
-## Panoramica
+## Cosa fa
 
-**NutriScatto** è un'applicazione Android open source sviluppata in **Kotlin** e **Jetpack Compose** che permette di scattare una foto o selezionare un'immagine dalla galleria di qualsiasi cibo o bevanda per ottenere istantaneamente:
+- **Analisi da foto o galleria**: scatta una foto al piatto o sceglila dalla galleria (senza richiedere permessi di accesso a tutto l'archivio).
+- **Registrazione scritta**: descrivi cosa hai mangiato o bevuto in linguaggio naturale, con quantità rapida (*Piccola*, *Media*, *Grande*) oppure esatta (`g`, `ml` o porzioni). Se avvii l'inserimento dal Diario, il pasto finisce sul giorno selezionato; dalla Home su Oggi.
+- **Valori nutrizionali stimati**: calorie (kcal), proteine, carboidrati, grassi, zuccheri, grassi saturi, fibre, sodio, colesterolo e principali vitamine/minerali, analizzati con Gemini.
+- **Valutazione del pasto**: punteggio da 0 a 100, grado A–E stile Nutri-Score, punti di forza, aspetti a cui fare attenzione, ingredienti stimati, possibili allergeni e alternative più sane.
+- **Modifica porzione, grammi e calorie**: puoi cambiare moltiplicatore (`0.5x`, `1x`, `1.5x`, `2x`) oppure regolare direttamente grammi/ml e calorie, sia prima di salvare sia toccando un pasto già nel diario. I macro si ricalcolano in automatico, con pulsante per ripristinare la stima iniziale.
+- **Diario alimentare offline**: i pasti restano salvati sul telefono, divisi per giorno. C'è un calendario settimanale (Lun–Dom) con stato di completamento degli obiettivi, media calorie e cambio settimana.
+- **Obiettivi giornalieri**: calcolo automatico del fabbisogno (formula Mifflin-St Jeor in base a sesso, età, peso, altezza, attività e obiettivo) oppure inserimento manuale di calorie e macro. Nei risultati vedi subito quanto il pasto incide sul totale della giornata.
+- **Acqua e promemoria**: contatore giornaliero dei bicchieri d'acqua (~250 ml) con obiettivo personalizzabile e totale in litri. Puoi attivare promemoria periodici ogni 2, 3 (predefinito), 4 o 6 ore, sospesi di notte (23:00–07:00) e quando raggiungi l'obiettivo. C'è anche un promemoria mattutino per registrare i pasti (~07:00 nei feriali, ~09:00 nel weekend).
+- **Interfaccia**: tre tab (**Home**, **Diario**, **Obiettivi**), tema chiaro e scuro, supporto a smartphone e tablet, cronologia delle analisi recenti. I pasti senza foto mostrano un'icona legata alla categoria (cibo, bevanda, dolce, snack, frutta e verdura).
 
-- **Stima delle calorie (kcal)** e percentuale del fabbisogno giornaliero (su base 2000 kcal)
-- **Ripartizione dei macronutrienti**: proteine, carboidrati e grassi con barra proporzionale e contributo calorico percentuale
-- **Valori nutrizionali dettagliati**: zuccheri, grassi saturi, fibre, sodio, colesterolo e principali vitamine/minerali
-- **Indice di Salubrità (0–100)** con indicatore circolare animato e **grado A–E** stile Nutri-Score
-- **Analisi qualitativa**: punti di forza, aspetti a cui prestare attenzione, ingredienti stimati, possibili allergeni, consiglio nutrizionale e alternativa più salutare
-- **Moltiplicatore di porzione interattivo** (`0.5x`, `1x`, `1.5x`, `2x`) con ricalcolo immediato di tutti i valori
-- **Diario alimentare persistente**: salvataggio locale dei pasti su database Room con riepilogo giornaliero, navigazione tra i giorni e impatto in tempo reale sull'obiettivo nei risultati
-- **Obiettivi giornalieri personalizzabili**: calcolo guidato del fabbisogno (formula Mifflin-St Jeor) e modifica manuale di calorie e macronutrienti
-- **Idratazione e promemoria**: contatore giornaliero dei bicchieri d'acqua con obiettivo personalizzabile, promemoria mattutino per registrare cibi e bevande (~07:00 feriali, ~09:00 weekend), notifiche periodiche opzionali per l'acqua (WorkManager) con fascia silenziosa notturna e onboarding notifiche al primo avvio
-- **Calendario settimanale e navigazione a 3 tab**: barra inferiore *Home*, *Diario* e *Obiettivi* con vista settimanale interattiva (completamento obiettivi, media calorie, indicatore acqua raggiunta)
-- **Cronologia della sessione** per rivedere le analisi appena effettuate
-- **Layout adattivo** per smartphone, pieghevoli e tablet con supporto a tema chiaro e scuro
-- **Port nativo iOS (SwiftUI)**: disponibile come file `.ipa` non firmato per sideloading su iPhone/iPad (iOS 16+)
+## Installazione
 
----
+Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStichh/NutriScatto/releases).
 
-## Architettura e Tecnologie
+### Android (7.0+)
+1. Scarica `NutriScatto-vX.Y.Z.apk`.
+2. Apri il file e installalo.
 
-- **Linguaggio**: Kotlin + Coroutines & StateFlow
-- **UI**: Jetpack Compose + Material Design 3 (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`)
-- **Architettura**: MVVM (`ScannerViewModel` + `FoodNutritionAnalyzer`)
-- **Database locale**: Room + KSP (`NutritionDatabase` + `NutritionLogRepository`) per diario alimentare, obiettivi giornalieri e idratazione
-- **Attività in background**: WorkManager (`MorningReminderManager` e `HydrationReminderManager`) per il promemoria mattutino di cibi e bevande e i promemoria periodici dell'acqua
-- **Intelligenza Artificiale**: Firebase AI Logic (Gemini multimodale con schema JSON strutturato e streaming) + Firebase App Check
-- **Fotocamera & Galleria**: `ActivityResultContracts.TakePicture` con `FileProvider` e Android Photo Picker (`PickVisualMedia`) senza permessi di archiviazione invasivi
+*(Nota: se hai ancora una versione `v0.1.3` o precedente, devi disinstallarla prima di installare una nuova build perché dalla `v0.1.4` la chiave di firma è cambiata.)*
 
----
+### iOS (16+)
+1. Scarica `NutriScatto-vX.Y.Z.ipa` (non firmato).
+2. Installalo su iPhone o iPad tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
 
-## Requisiti e Compilazione
+Con un Apple ID gratuito App Attest non è attivo sulle build sideload: se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA** nell'app e inserisci un *App Check Debug Token* oppure una tua *Gemini API Key* (salvata nel Keychain iOS).
 
-1. **Android Studio** (versione recente con AGP 9.x e JDK 11+)
-2. **Progetto Firebase** con **Firebase AI Logic** e **Firebase App Check** abilitati:
-   - Inserisci il tuo file `google-services.json` in `app/google-services.json`
-   - Per le build di release, configura `recaptcha_site_key` nelle risorse Android (`res/values/`)
-3. Compila e installa l'APK di debug:
+## Come è fatta
+
+- **Android**: Kotlin, Coroutines/StateFlow, Jetpack Compose, Material 3, Room per il database locale, WorkManager per i promemoria.
+- **iOS**: app nativa in SwiftUI (`ios/`) con le stesse funzioni principali di Android.
+- **Analisi IA**: Gemini tramite Firebase AI Logic (risposta JSON strutturata) e Firebase App Check. Su iOS è previsto anche un fallback diretto tramite Gemini API Key personale.
+- **Privacy dei dati**: diario, obiettivi e idratazione restano sul dispositivo. Solo la foto o la descrizione testuale del pasto vengono inviate a Gemini per l'analisi.
+
+## Compilare da sorgente
+
+### Android
+1. Apri il progetto con **Android Studio** (con AGP 9.x e JDK 11+).
+2. Crea un progetto Firebase con **Firebase AI Logic** e **Firebase App Check** attivi, poi metti il tuo `google-services.json` in `app/google-services.json`.
+   - Per le build di release, imposta anche `recaptcha_site_key` in `res/values/`.
+3. Compila l'APK di debug:
    ```bash
    ./gradlew :app:assembleDebug
    ```
-   L'APK generato si trova in `app/build/outputs/apk/debug/app-debug.apk`.
+   Lo trovi in `app/build/outputs/apk/debug/app-debug.apk`.
 
-### iOS (`.ipa` per sideloading)
+### iOS
+Il progetto si trova in `ios/` e viene compilato automaticamente in un `.ipa` non firmato dal workflow GitHub Actions [`.github/workflows/build-ios-ipa.yml`](.github/workflows/build-ios-ipa.yml).
 
-Il port nativo SwiftUI si trova in `ios/` e viene compilato automaticamente in un `.ipa` non firmato dal workflow GitHub Actions [`.github/workflows/build-ios-ipa.yml`](.github/workflows/build-ios-ipa.yml) su `macos-26`.
-
-1. Scarica `NutriScatto-vX.Y.Z.ipa` dall'ultima [Release GitHub](https://github.com/PacostaStichh/NutriScatto/releases).
-2. Installa il file `.ipa` su iPhone tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
-3. Per la compilazione locale/CI con Firebase AI Logic, inserisci il tuo `GoogleService-Info.plist` in `ios/NutriScatto/Resources/` (o nel GitHub Secret `IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64`).
-4. **Nota App Check (sideloading):** con un Apple ID gratuito non è attivo App Attest. Se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA (iOS)** per inserire un *App Check Debug Token* (oppure una tua *Gemini API Key* salvata nel Keychain iOS).
-
----
+Per compilare con Firebase AI Logic, aggiungi il tuo `GoogleService-Info.plist` in `ios/NutriScatto/Resources/` (oppure come secret GitHub `IOS_GOOGLE_SERVICE_INFO_PLIST_BASE64`).
 
 ## Disclaimer
 
-Le stime nutrizionali generate da NutriScatto si basano sull'analisi visiva dell'immagine e hanno scopo puramente informativo. Non sostituiscono il parere di un medico o di un nutrizionista professionista.
-
----
+I valori nutrizionali sono stime generate dall'IA a partire da una foto o da un testo e servono solo a scopo indicativo. Non sostituiscono il parere di un medico o di un nutrizionista.
 
 ## Licenza
 
-Questo progetto è distribuito con licenza open source **MIT**. Consulta il file [LICENSE](LICENSE) per i dettagli.
+Distribuito con licenza **MIT**. Vedi [LICENSE](LICENSE).
