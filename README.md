@@ -37,7 +37,9 @@ Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStich
 *(Nota: se hai ancora una versione `v0.1.3` o precedente, devi disinstallarla prima di installare una nuova build perché dalla `v0.1.4` la chiave di firma è cambiata.)*
 
 ### iOS (16+)
-1. Scarica `NutriScatto-vX.Y.Z.ipa` (non firmato).
+> **Nota:** la versione iOS (`.ipa`) viene rilasciata solo nelle uscite principali (`v0.x`, es. `v0.2.0`, `v0.3.0`, `v0.4.0`), non nelle patch intermedie (`v0.x.y`).
+
+1. Scarica `NutriScatto-vX.Y.Z.ipa` (non firmato) dall'ultima release `v0.x`.
 2. Installalo su iPhone o iPad tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
 
 Con un Apple ID gratuito App Attest non è attivo sulle build sideload: se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA** nell'app e inserisci un *App Check Debug Token* oppure una tua *Gemini API Key* (salvata nel Keychain iOS).
