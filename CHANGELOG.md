@@ -2,7 +2,7 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
-## [v1.5.0] - 2026-12-22
+## [v0.6.0] - 2026-12-22
 
 ### Nuove Funzionalità
 - **Registrazione pasti scritta con analisi AI (Android e iOS)**:
@@ -14,7 +14,7 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 ### Miglioramenti UX e Interfaccia
 - **Stile botanico e icone di categoria per pasti senza foto**: nei Risultati i pasti scritti mostrano un header botanico coerente con la Hero Card, badge *"Da descrizione"* e riepilogo del testo inserito; in analisi in corso una card animata con la descrizione; nelle Analisi recenti e nel Diario una miniatura pulita abbinata alla categoria (*Cibo/Piatto unico*, *Bevanda*, *Dolce*, *Snack*, *Frutta e Verdura*).
 
-## [v1.4.0] - 2026-12-21
+## [v0.5.0] - 2026-12-21
 
 ### Nuove Funzionalità
 - **Modifica di grammi e calorie dei pasti (Android e iOS)**:
@@ -26,14 +26,14 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 ### Miglioramenti UX e Interfaccia
 - **Pillola flottante più trasparente stile Liquid Glass (Android)**: alleggerita la tinta del vetro (`~26–28%` con blur `18.dp`), resa semi-trasparente la capsula della tab attiva (`~48–52%`), definito un bordo speculare luminoso e migliorato il contrasto di icone ed etichette in tema chiaro e scuro. (La `TabView` nativa iOS resta invariata.)
 
-## [v1.3.1] - 2026-12-21
+## [v0.4.1] - 2026-12-21
 
 ### Miglioramenti UX e Interfaccia
 - **Barra tab flottante a pillola con effetto frosted glass (Android)**: sostituita la `NavigationBar` standard con una pillola compatta e centrata in basso (`NutriFrostedPillBottomBar`) dotata di blur dinamico in tempo reale tramite **Haze** (`1.5.4`) su Android 12+ e fallback traslucido su Android 7–11.
 - **Indicatore scorrevole e feedback tattile**: aggiunta capsula attiva interna (`primaryContainer`) con animazione a molla, icona ed etichetta sempre visibili su tutti e 3 i tab (**Home**, **Diario**, **Obiettivi**), scala morbida sull'icona selezionata e leggero feedback aptico al cambio tab.
 - **Bordi e scorrimento rifiniti**: ridotta la sfumatura inferiore (`verticalScrollEdgeFade`) nelle tre schermate principali così le card scorrono visibilmente dietro il vetro satinato della pillola, con piena coerenza tra tema chiaro e scuro.
 
-## [v1.3.0] - 2026-12-21
+## [v0.4.0] - 2026-12-21
 
 ### Nuove Funzionalità
 - **App nativa iOS in SwiftUI (`.ipa`)**: introdotto il port nativo iOS (`ios/`) con parità funzionale rispetto ad Android (scansione fotocamera/galleria, analisi nutrizionale Gemini tramite **Firebase AI Logic**, diario persistente, obiettivi Mifflin-St Jeor, idratazione, promemoria locali e calendario settimanale). Pacchetto `.ipa` non firmato compilato via GitHub Actions (`macos-26`) per sideloading con **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
@@ -44,19 +44,19 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 - **Nuova navigazione a 3 tab**: riorganizzata l'app in **Home**, **Diario** e **Obiettivi** con bottom bar dedicata su Android e `TabView` nativa su iOS.
 - **UI rinnovata**: flussi di scansione, riepilogo giornaliero e personalizzazione obiettivi più puliti e immediati.
 
-## [v1.2.2.2] - 2026-12-20
+## [v0.3.4] - 2026-12-20
 
 ### Miglioramenti UX e Interfaccia
 - **Ridimensionamento icona dell'app**: ridotta la scala del foreground dell'icona adattiva (e rigenerate le icone legacy) per rientrare correttamente nella safe zone di Android ed evitare ritagli o proporzioni eccessive su launcher come Samsung One UI.
 
-## [v1.2.2.1] - 2026-12-20
+## [v0.3.3] - 2026-12-20
 
 ### Miglioramenti UX e Affidabilità
 - **Notifiche meno frequenti**: rimossi i preset troppo ravvicinati (*30 min* e *1 ora*) per i promemoria dell'acqua. Nuove opzioni disponibili: *2 ore*, *3 ore* (nuovo valore predefinito), *4 ore* e *6 ore*.
 - **Protezione anti-raffica per WorkManager**: aggiunta una finestra di flessibilità (`15 min`) e un controllo di cooldown sull'ultimo invio effettivo per evitare notifiche ravvicinate (~1 ora).
 - **Migrazione automatica delle pianificazioni**: all'avvio dell'app gli utenti con versioni precedenti ricevono automaticamente l'aggiornamento della pianificazione dei promemoria (eventuali impostazioni da 30/60 min passano a 3 ore).
 
-## [v1.2.2] - 2026-12-20
+## [v0.3.2] - 2026-12-20
 
 ### Miglioramenti UX e Interfaccia
 - **Nuova icona dell'app**: aggiornata l'icona di NutriScatto con una versione adattiva ad alta risoluzione e nuove icone legacy e rotonde per tutte le densità.
@@ -64,7 +64,7 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 ### Correzioni di bug
 - **Affidabilità Firebase App Check**: protetta l'inizializzazione singola di App Check e localizzato in italiano il messaggio di errore in caso di verifica non riuscita.
 
-## [v1.2.1] - 2026-12-19
+## [v0.3.1] - 2026-12-19
 
 ### Nuove Funzionalità
 - **Promemoria mattutino per cibi e bevande**: notifica giornaliera gestita tramite WorkManager (circa alle *07:00* nei giorni feriali e circa alle *09:00* nel weekend) per ricordarti di registrare cibi e bevande.
@@ -74,9 +74,9 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 - **Flusso permessi più pulito**: rimossa la richiesta del permesso notifiche dalla schermata *Obiettivi giornalieri*; se le notifiche sono disattivate, lo switch mostra un avviso per abilitarle dalle impostazioni del dispositivo.
 
 ### Nota importante sull'aggiornamento
-- Questa versione è firmata con una **nuova chiave crittografica**: **non è possibile aggiornare direttamente** da `v1.2.0` o versioni precedenti. È necessario disinstallare la vecchia versione prima di installare `v1.2.1`.
+- Questa versione è firmata con una **nuova chiave crittografica**: **non è possibile aggiornare direttamente** da `v0.3.0` o versioni precedenti. È necessario disinstallare la vecchia versione prima di installare `v0.3.1`.
 
-## [v1.2.0] - 2026-12-19
+## [v0.3.0] - 2026-12-19
 
 ### Nuove Funzionalità
 - **Monitoraggio dell'idratazione giornaliera**: contatore rapido dei bicchieri d'acqua (~250 ml ciascuno) con obiettivo personalizzabile, riepilogo in litri e persistenza locale su database Room (`daily_hydration`, migrazione automatica v1 → v2).
@@ -86,7 +86,7 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 - **Hero card e tema rinnovati**: introdotto un gradiente editoriale al posto dell'immagine statica della hero card e nuova palette semantica per l'idratazione in tema chiaro e scuro.
 - **Scorrimento più curato**: aggiunto l'effetto di sfumatura progressiva ai bordi (`ScrollEdgeFade`) nelle schermate scorrevoli.
 
-## [v1.1.0] - 2026-12-18
+## [v0.2.0] - 2026-12-18
 
 ### Nuove Funzionalità
 - **Diario alimentare persistente (Room)**: salva i pasti analizzati in un database locale persistente con miniature salvate su dispositivo, riepilogo giornaliero di calorie e macronutrienti, navigazione tra i giorni (*Oggi*, *Ieri* e date precedenti) e rimozione rapida delle voci.
@@ -96,14 +96,14 @@ Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 ### Miglioramenti UX e Interfaccia
 - **Sezioni espandibili e Crediti**: sezione *"Come funziona"* comprimibile nella schermata iniziale e nuova sezione **Crediti** con licenza MIT e collegamento al profilo GitHub.
 
-## [v1.0.1] - 2026-12-18
+## [v0.1.1] - 2026-12-18
 
 ### Miglioramenti UX e Interfaccia
 - **Schermata iniziale semplificata**: rimossi il campo note opzionale e i tag rapidi (*Fatto in casa*, *Senza zucchero*, *Integrale*, *Porzione piccola*) per un flusso di scansione più immediato e diretto.
 - **Hero card rinnovata**: sostituita l'immagine hero con una versione più pulita e rimosso il badge "Scansione Istantanea" per migliorare leggibilità e gerarchia visiva.
 - **Analisi AI più snella**: semplificato il prompt inviato a Gemini rimuovendo la gestione delle note testuali opzionali.
 
-## [v1.0.0] - 2026-12-17
+## [v0.1.0] - 2026-12-17
 
 ### Prima Release Pubblica
 
