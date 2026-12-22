@@ -153,6 +153,12 @@
     <string name="goal_target_lose">Perdere peso</string>
     <string name="goal_target_maintain">Mantenere</string>
     <string name="goal_target_gain">Aumentare massa</string>
+    <string name="goal_minor_weight_loss_warning_title">Avviso per minorenni</string>
+    <string name="goal_minor_weight_loss_warning_body">Prima dei 18 anni il corpo è ancora in crescita: impostare un deficit calorico da soli può essere rischioso per la salute. Parlane prima con un genitore, il pediatra o un nutrizionista.</string>
+    <string name="goal_minor_weight_loss_dialog_title">Perdita di peso sotto i 18 anni</string>
+    <string name="goal_minor_weight_loss_dialog_body">Prima dei 18 anni il corpo è ancora in crescita e ridurre le calorie senza supervisione può essere rischioso per la salute.\n\nTi consigliamo di confrontarti prima con un genitore, un medico o un nutrizionista. Vuoi passare a \"Mantenere\" oppure salvare comunque?</string>
+    <string name="goal_minor_weight_loss_action_maintain">Passa a Mantenere</string>
+    <string name="goal_minor_weight_loss_action_continue">Salva comunque</string>
     <string name="action_calculate_recommended">Calcola obiettivi consigliati</string>
     <string name="goal_manual_title">Valori giornalieri (modifica manuale)</string>
     <string name="goal_manual_subtitle">Puoi modificare liberamente calorie e grammi di ciascun macronutriente.</string>

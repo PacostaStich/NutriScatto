@@ -2,6 +2,10 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.1] - 2026-12-22
+- Aggiunto un avvertimento nella schermata Obiettivi (Android e iOS) quando un utente sotto i 18 anni sceglie **Perdere peso**.
+- Al salvataggio viene mostrata una conferma dedicata con possibilità di passare direttamente a **Mantenere** (aggiornando i valori consigliati) oppure proseguire comunque.
+
 ## [v0.3.0] - 2026-12-22
 - Aggiunta la registrazione dei pasti scrivendo cosa hai mangiato (Android e iOS), con calcolo di calorie, macro e valori nutrizionali.
 - Puoi indicare la quantità in modo rapido (*Piccola*, *Media*, *Grande*) oppure precisa in `g`, `ml` o porzioni.

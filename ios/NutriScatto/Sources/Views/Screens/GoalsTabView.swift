@@ -24,6 +24,8 @@ struct GoalsTabView: View {
     @State private var guidedError = false
     @State private var manualError = false
     @State private var showSavedConfirmation = false
+    @State private var pendingMinorGoalSave: DailyGoal? = nil
+    @State private var showMinorWeightLossAlert = false
 
     // iOS AI Configuration (App Check Debug Token + optional Keychain API Key)
     @State private var aiConfigExpanded = false
@@ -51,6 +53,14 @@ struct GoalsTabView: View {
         _waterGlassesTarget = State(initialValue: min(NutriConstants.maxWaterGlassesTarget, max(NutriConstants.minWaterGlassesTarget, currentGoal.waterGlassesTarget)))
         _hydrationReminderEnabled = State(initialValue: currentGoal.hydrationReminderEnabled)
         _hydrationReminderIntervalMinutes = State(initialValue: currentGoal.hydrationReminderIntervalMinutes)
+    }
+
+    private var showMinorWeightLossWarning: Bool {
+        let parsedAge = Int(ageText.trimmingCharacters(in: .whitespaces))
+        return GoalCalculator.requiresMinorWeightLossWarning(
+            ageYears: parsedAge,
+            weightGoal: weightGoal
+        )
     }
 
     var body: some View {
@@ -113,6 +123,22 @@ struct GoalsTabView: View {
             waterGlassesTarget = updated.waterGlassesTarget
             hydrationReminderEnabled = updated.hydrationReminderEnabled
             hydrationReminderIntervalMinutes = updated.hydrationReminderIntervalMinutes
+        }
+        .alert("Perdita di peso sotto i 18 anni", isPresented: $showMinorWeightLossAlert) {
+            Button("Passa a Mantenere") {
+                switchToMaintainFromWarning()
+            }
+            Button("Salva comunque") {
+                if let goalToSave = pendingMinorGoalSave {
+                    commitGoalSave(goalToSave)
+                }
+                pendingMinorGoalSave = nil
+            }
+            Button("Annulla", role: .cancel) {
+                pendingMinorGoalSave = nil
+            }
+        } message: {
+            Text("Prima dei 18 anni il corpo è ancora in crescita e ridurre le calorie senza supervisione può essere rischioso per la salute.\n\nTi consigliamo di confrontarti prima con un genitore, un medico o un nutrizionista. Vuoi passare a \"Mantenere\" oppure salvare comunque?")
         }
     }
 
@@ -181,6 +207,10 @@ struct GoalsTabView: View {
                 }
             }
 
+            if showMinorWeightLossWarning {
+                minorWeightLossWarningBanner
+            }
+
             if guidedError {
                 Text("Controlla età (14–100), peso (30–250 kg) e altezza (120–230 cm).")
                     .font(NutriTheme.body(12))
@@ -203,6 +233,29 @@ struct GoalsTabView: View {
         }
         .padding(18)
         .nutriCard(cornerRadius: 24)
+    }
+
+    private var minorWeightLossWarningBanner: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 18))
+                .foregroundColor(NutriTheme.gradeD)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Avviso per minorenni")
+                    .font(NutriTheme.body(14, weight: .semibold))
+                    .foregroundColor(NutriTheme.onCautionSurface)
+                Text("Prima dei 18 anni il corpo è ancora in crescita: impostare un deficit calorico da soli può essere rischioso per la salute. Parlane prima con un genitore, il pediatra o un nutrizionista.")
+                    .font(NutriTheme.body(12))
+                    .foregroundColor(NutriTheme.onCautionSurface)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NutriTheme.cautionSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var manualOverrideCard: some View {
@@ -644,7 +697,8 @@ struct GoalsTabView: View {
         }
         manualError = false
 
-        let age = Int(ageText) ?? currentGoal.ageYears
+        let parsedAge = Int(ageText.trimmingCharacters(in: .whitespaces))
+        let safeAge = min(100, max(14, parsedAge ?? currentGoal.ageYears))
         let weight = Double(weightText.replacingOccurrences(of: ",", with: ".")) ?? currentGoal.weightKg
         let height = Int(heightText) ?? currentGoal.heightCm
 
@@ -658,17 +712,54 @@ struct GoalsTabView: View {
             hydrationReminderIntervalMinutes: hydrationReminderIntervalMinutes,
             isCustomized: true,
             sex: sex,
-            ageYears: age,
+            ageYears: safeAge,
             weightKg: weight,
             heightCm: height,
             activityLevel: activityLevel,
             weightGoal: weightGoal
         )
-        onSaveGoal(newGoal)
+
+        let ageForSafetyCheck = parsedAge ?? currentGoal.ageYears
+        if GoalCalculator.requiresMinorWeightLossWarning(ageYears: ageForSafetyCheck, weightGoal: weightGoal) {
+            pendingMinorGoalSave = newGoal
+            showMinorWeightLossAlert = true
+            return
+        }
+
+        commitGoalSave(newGoal)
+    }
+
+    private func commitGoalSave(_ goal: DailyGoal) {
+        onSaveGoal(goal)
         withAnimation { showSavedConfirmation = true }
         Task {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             withAnimation { showSavedConfirmation = false }
         }
+    }
+
+    private func switchToMaintainFromWarning() {
+        weightGoal = .maintain
+        let age = Int(ageText.trimmingCharacters(in: .whitespaces))
+        let weight = Double(weightText.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces))
+        let height = Int(heightText.trimmingCharacters(in: .whitespaces))
+        if let age, (14...100).contains(age),
+           let weight, (30.0...250.0).contains(weight),
+           let height, (120...230).contains(height) {
+            let calculated = GoalCalculator.calculate(
+                sex: sex,
+                ageYears: age,
+                weightKg: weight,
+                heightCm: height,
+                activityLevel: activityLevel,
+                weightGoal: .maintain
+            )
+            caloriesText = String(calculated.caloriesTarget)
+            proteinText = String(calculated.proteinTargetGrams)
+            carbsText = String(calculated.carbsTargetGrams)
+            fatText = String(calculated.fatTargetGrams)
+            waterGlassesTarget = calculated.waterGlassesTarget
+        }
+        pendingMinorGoalSave = nil
     }
 }

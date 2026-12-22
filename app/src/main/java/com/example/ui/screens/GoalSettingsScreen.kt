@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,10 +47,12 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +76,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
 import com.example.R
 import com.example.model.ActivityLevel
@@ -143,6 +147,13 @@ fun GoalsTabContent(
     var guidedError by remember { mutableStateOf(false) }
     var manualError by remember { mutableStateOf(false) }
     var showSavedConfirmation by remember { mutableStateOf(false) }
+    var pendingMinorGoalSave by remember { mutableStateOf<DailyGoal?>(null) }
+
+    val parsedAge = ageText.trim().toIntOrNull()
+    val showMinorWeightLossWarning = GoalCalculator.requiresMinorWeightLossWarning(
+        ageYears = parsedAge,
+        weightGoal = weightGoal
+    )
 
     LaunchedEffect(showSavedConfirmation) {
         if (showSavedConfirmation) {
@@ -368,6 +379,10 @@ fun GoalsTabContent(
                                         )
                                     }
                                 }
+                            }
+
+                            AnimatedVisibility(visible = showMinorWeightLossWarning) {
+                                MinorWeightLossWarningBanner()
                             }
 
                             if (guidedError) {
@@ -803,28 +818,32 @@ fun GoalsTabContent(
                                 ?.coerceIn(30.0, 250.0) ?: currentGoal.weightKg
                             val safeHeight = heightText.toIntOrNull()?.coerceIn(120, 230) ?: currentGoal.heightCm
 
-                            onSaveGoal(
-                                DailyGoal(
-                                    caloriesTarget = kcal,
-                                    proteinTargetGrams = p,
-                                    carbsTargetGrams = c,
-                                    fatTargetGrams = f,
-                                    waterGlassesTarget = waterGlassesTarget.coerceIn(
-                                        MIN_WATER_GLASSES_TARGET,
-                                        MAX_WATER_GLASSES_TARGET
-                                    ),
-                                    hydrationReminderEnabled = hydrationReminderEnabled,
-                                    hydrationReminderIntervalMinutes = hydrationReminderIntervalMinutes,
-                                    isCustomized = true,
-                                    sex = sex,
-                                    ageYears = safeAge,
-                                    weightKg = safeWeight,
-                                    heightCm = safeHeight,
-                                    activityLevel = activityLevel,
-                                    weightGoal = weightGoal
-                                )
+                            val candidateGoal = DailyGoal(
+                                caloriesTarget = kcal,
+                                proteinTargetGrams = p,
+                                carbsTargetGrams = c,
+                                fatTargetGrams = f,
+                                waterGlassesTarget = waterGlassesTarget.coerceIn(
+                                    MIN_WATER_GLASSES_TARGET,
+                                    MAX_WATER_GLASSES_TARGET
+                                ),
+                                hydrationReminderEnabled = hydrationReminderEnabled,
+                                hydrationReminderIntervalMinutes = hydrationReminderIntervalMinutes,
+                                isCustomized = true,
+                                sex = sex,
+                                ageYears = safeAge,
+                                weightKg = safeWeight,
+                                heightCm = safeHeight,
+                                activityLevel = activityLevel,
+                                weightGoal = weightGoal
                             )
-                            showSavedConfirmation = true
+                            val ageForSafetyCheck = ageText.trim().toIntOrNull() ?: currentGoal.ageYears
+                            if (GoalCalculator.requiresMinorWeightLossWarning(ageForSafetyCheck, weightGoal)) {
+                                pendingMinorGoalSave = candidateGoal
+                            } else {
+                                onSaveGoal(candidateGoal)
+                                showSavedConfirmation = true
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -877,6 +896,190 @@ fun GoalsTabContent(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
+    }
+
+    pendingMinorGoalSave?.let { goalToConfirm ->
+        MinorWeightLossWarningDialog(
+            onSwitchToMaintain = {
+                weightGoal = WeightGoal.MAINTAIN
+                val age = ageText.toIntOrNull()
+                val weight = weightText.replace(',', '.').toDoubleOrNull()
+                val height = heightText.toIntOrNull()
+                if (age != null && age in 14..100 &&
+                    weight != null && weight in 30.0..250.0 &&
+                    height != null && height in 120..230
+                ) {
+                    val calculated = GoalCalculator.calculate(
+                        sex = sex,
+                        ageYears = age,
+                        weightKg = weight,
+                        heightCm = height,
+                        activityLevel = activityLevel,
+                        weightGoal = WeightGoal.MAINTAIN
+                    )
+                    caloriesText = calculated.caloriesTarget.toString()
+                    proteinText = calculated.proteinTargetGrams.toString()
+                    carbsText = calculated.carbsTargetGrams.toString()
+                    fatText = calculated.fatTargetGrams.toString()
+                    waterGlassesTarget = calculated.waterGlassesTarget
+                }
+                pendingMinorGoalSave = null
+            },
+            onConfirmSave = {
+                onSaveGoal(goalToConfirm)
+                showSavedConfirmation = true
+                pendingMinorGoalSave = null
+            },
+            onDismiss = {
+                pendingMinorGoalSave = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun MinorWeightLossWarningBanner() {
+    val semantic = LocalNutriSemanticColors.current
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("minor_weight_loss_warning_banner"),
+        shape = RoundedCornerShape(16.dp),
+        color = semantic.cautionSurface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.WarningAmber,
+                contentDescription = null,
+                tint = semantic.gradeD,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(20.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.goal_minor_weight_loss_warning_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = semantic.onCautionSurface
+                )
+                Text(
+                    text = stringResource(R.string.goal_minor_weight_loss_warning_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = semantic.onCautionSurface
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MinorWeightLossWarningDialog(
+    onSwitchToMaintain: () -> Unit,
+    onConfirmSave: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val semantic = LocalNutriSemanticColors.current
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("minor_weight_loss_warning_dialog"),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            tonalElevation = 6.dp
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = semantic.cautionSurface
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = semantic.gradeD,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = stringResource(R.string.goal_minor_weight_loss_dialog_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.goal_minor_weight_loss_dialog_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Button(
+                        onClick = onSwitchToMaintain,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("minor_warning_switch_maintain_button"),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.goal_minor_weight_loss_action_maintain),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = onConfirmSave,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("minor_warning_confirm_save_button"),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.goal_minor_weight_loss_action_continue),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .testTag("minor_warning_cancel_button")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_cancel),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

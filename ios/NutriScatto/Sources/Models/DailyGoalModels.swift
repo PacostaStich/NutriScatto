@@ -81,6 +81,7 @@ enum NutriConstants {
     static let minWaterGlassesTarget = 1
     static let maxWaterGlassesTarget = 20
     static let maxDailyWaterGlasses = 30
+    static let adultAgeYears = 18
 }
 
 enum HydrationReminderInterval: Int, CaseIterable, Codable, Sendable {
@@ -129,6 +130,11 @@ struct CalculatedGoalTargets: Equatable, Sendable {
 }
 
 enum GoalCalculator {
+    static func requiresMinorWeightLossWarning(ageYears: Int?, weightGoal: WeightGoal) -> Bool {
+        guard weightGoal == .lose, let ageYears else { return false }
+        return ageYears >= 1 && ageYears < NutriConstants.adultAgeYears
+    }
+
     static func calculate(
         sex: BiologicalSex,
         ageYears: Int,

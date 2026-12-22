@@ -40,6 +40,7 @@ const val DEFAULT_WATER_GLASSES_TARGET = 8
 const val MIN_WATER_GLASSES_TARGET = 1
 const val MAX_WATER_GLASSES_TARGET = 20
 const val MAX_DAILY_WATER_GLASSES = 30
+const val ADULT_AGE_YEARS = 18
 
 enum class HydrationReminderInterval(val minutes: Int) {
     TWO_HOURS(120),
@@ -79,6 +80,10 @@ data class CalculatedGoalTargets(
 )
 
 object GoalCalculator {
+    fun requiresMinorWeightLossWarning(ageYears: Int?, weightGoal: WeightGoal): Boolean {
+        return weightGoal == WeightGoal.LOSE && ageYears != null && ageYears in 1 until ADULT_AGE_YEARS
+    }
+
     /**
      * Mifflin-St Jeor equation for daily energy, balanced macro & hydration targets.
      */
