@@ -1,9 +1,16 @@
 <resources>
     <string name="app_name">NutriScatto</string>
     <string name="hero_title">Scopri cosa c\'è nel tuo piatto o bicchiere</string>
-    <string name="hero_subtitle">Scatta una foto o carica un\'immagine per stimare calorie, macronutrienti e salubrità.</string>
+    <string name="hero_subtitle">Scatta una foto, carica dalla galleria o descrivi il tuo pasto per stimare calorie, macro e salubrità.</string>
     <string name="action_take_photo">Scatta foto</string>
     <string name="action_pick_gallery">Scegli foto</string>
+    <string name="action_write_meal">Scrivi cosa hai mangiato</string>
+    <string name="action_write_meal_short">Scrivi</string>
+    <string name="action_write_meal_diary">Scrivi pasto</string>
+    <string name="action_take_photo_short">Scatta</string>
+    <string name="action_pick_gallery_short">Galleria</string>
+    <string name="action_edit_description">Modifica descrizione</string>
+    <string name="action_analyze_meal">Analizza pasto</string>
     <string name="action_retry">Riprova</string>
     <string name="action_new_scan">Nuova scansione</string>
     <string name="action_cancel">Annulla</string>
@@ -20,6 +27,19 @@
     <string name="step_three_desc">Punteggio da 1 a 100, grado A–E, pro, contro e alternative sane.</string>
     <string name="analyzing_title">Analisi in corso…</string>
     <string name="analyzing_subtitle">Stiamo riconoscendo ingredienti, porzioni, calorie e profilo nutrizionale.</string>
+    <string name="analyzing_text_subtitle">Stiamo analizzando la tua descrizione per stimare porzioni, calorie e profilo nutrizionale.</string>
+    <string name="text_meal_badge">Da descrizione</string>
+    <string name="text_meal_analyzing_badge">Analisi da descrizione</string>
+    <string name="text_meal_sheet_title">Descrivi cosa hai mangiato</string>
+    <string name="text_meal_sheet_subtitle">Scrivi alimento, ingredienti o pasto completo: l\'AI stimerà calorie, macro e Nutri-Grade.</string>
+    <string name="text_meal_sheet_target_day">Per %1$s</string>
+    <string name="text_meal_input_label">Alimento, piatto o bevanda</string>
+    <string name="text_meal_input_placeholder">Es. Pasta al pesto con parmigiano, oppure cappuccino e cornetto alla crema</string>
+    <string name="text_meal_quantity_section_title">Quantità (opzionale)</string>
+    <string name="text_meal_exact_amount_label">Oppure quantità precisa</string>
+    <string name="text_meal_exact_amount_placeholder">Es. 120</string>
+    <string name="text_meal_quantity_hint">Se lasci vuoto, l\'AI stima una porzione standard o usa i grammi scritti nella descrizione.</string>
+    <string name="text_meal_your_input_label">Hai descritto:</string>
     <string name="portion_label">Moltiplicatore porzione</string>
     <string name="portion_and_values_title">Porzione e valori</string>
     <string name="action_reset_estimate">Ripristina</string>
@@ -54,6 +74,7 @@
     <string name="allergens_title">Possibili allergeni</string>
     <string name="confidence_label">Affidabilità stima: %1$s</string>
     <string name="disclaimer_text">Stima nutrizionale indicativa generata da analisi visiva; non sostituisce il parere di un nutrizionista o di un medico.</string>
+    <string name="disclaimer_text_description">Stima nutrizionale indicativa generata dalla descrizione testuale; non sostituisce il parere di un nutrizionista o di un medico.</string>
     <string name="error_title">Impossibile completare l\'analisi</string>
     <string name="error_not_food_title">Nessun cibo o bevanda rilevato</string>
     <string name="error_camera_permission">Per scattare una foto è necessario consentire l\'accesso alla fotocamera. Puoi comunque scegliere un\'immagine dalla galleria.</string>
@@ -62,6 +83,7 @@
     <string name="cd_captured_food">Fotografia dell\'alimento o della bevanda analizzata</string>
     <string name="cd_camera_icon">Fotocamera</string>
     <string name="cd_gallery_icon">Galleria foto</string>
+    <string name="cd_write_meal_icon">Scrivi pasto</string>
     <string name="cd_back_icon">Torna alla schermata iniziale</string>
     <string name="cd_delete_scan">Rimuovi dalla cronologia</string>
 
@@ -78,7 +100,7 @@
     <string name="daily_goal_consumed_of">%1$d / %2$d kcal</string>
     <string name="diary_section_title">Diario alimentare</string>
     <string name="diary_empty_title">Nessun alimento registrato</string>
-    <string name="diary_empty_subtitle">Scatta o carica una foto e scegli se aggiungerla al tuo obiettivo giornaliero.</string>
+    <string name="diary_empty_subtitle">Scatta una foto, carica dalla galleria oppure descrivi il pasto a parole per aggiungerlo al diario.</string>
     <string name="diary_entries_count">%1$d pasti</string>
     <string name="diary_single_entry">1 pasto</string>
     <string name="day_today">Oggi</string>
@@ -97,12 +119,16 @@
     <string name="impact_will_exceed_title">Con questo alimento superi l\'obiettivo</string>
     <string name="impact_approaching_title">Ti avvicini al limite giornaliero</string>
     <string name="impact_safe_title">Rientra nel tuo obiettivo di oggi</string>
+    <string name="impact_safe_title_day">Rientra nell\'obiettivo di %1$s</string>
     <string name="impact_preview_line">Oggi: %1$d + %2$d = %3$d / %4$d kcal</string>
+    <string name="impact_preview_line_day">%1$s: %2$d + %3$d = %4$d / %5$d kcal</string>
     <string name="impact_over_delta">+%1$d kcal oltre l\'obiettivo</string>
     <string name="impact_remaining_delta">Resteranno %1$d kcal disponibili</string>
     <string name="impact_macro_warning_prefix">Superamento macro: %1$s</string>
     <string name="impact_logged_confirmation">Aggiunto al diario di oggi (+%1$d kcal)</string>
+    <string name="impact_logged_confirmation_day">Aggiunto al diario di %1$s (+%2$d kcal)</string>
     <string name="action_add_to_diary">Aggiungi al diario (+%1$d kcal)</string>
+    <string name="action_add_to_diary_day">Aggiungi a %1$s (+%2$d kcal)</string>
     <string name="action_update_in_diary">Aggiorna (+%1$d kcal)</string>
     <string name="action_leave_out">Lascia fuori</string>
     <string name="action_added_to_diary">Nel diario di oggi</string>

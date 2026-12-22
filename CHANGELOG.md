@@ -2,6 +2,18 @@
 
 Tutte le modifiche rilevanti a **NutriScatto** sono documentate in questo file.
 
+## [v1.5.0] - 2026-12-22
+
+### Nuove Funzionalità
+- **Registrazione pasti scritta con analisi AI (Android e iOS)**:
+  - **Bottom Sheet ibrido "Descrivi cosa hai mangiato"**: nuova terza modalità accanto a fotocamera e galleria per descrivere un alimento, una bevanda o un pasto composto in linguaggio naturale, con sezione opzionale per la quantità tramite chip rapidi (**Piccola / Media / Grande**) oppure valore numerico esatto con unità (**`g` / `ml` / `porzioni`**).
+  - **Analisi AI testuale completa**: `FoodNutritionAnalyzer` (sia Firebase AI Logic sia REST fallback su iOS) stima calorie, macronutrienti, micronutrienti, Nutri-Grade, ingredienti, allergeni e consigli, rispettando rigorosamente eventuali grammi/ml indicati dall'utente e aggregando pasti composti in un'unica scheda Risultati con modifica rapida di porzione e calorie prima del salvataggio.
+  - **Punti d'accesso contestuali**: pulsante full-width nella Hero Card della Home, pulsante rapido **Scrivi pasto** nella sezione *Pasti del giorno* del Diario e terza azione nelle schermate Risultato post-salvataggio ed Errore (con pulsante **Modifica descrizione** che riapre il foglio già precompilato in caso di errore o input non alimentare).
+  - **Salvataggio contestuale per data**: avviando dalla Home salva su *Oggi*; avviando dal Diario salva sul giorno attualmente selezionato nel calendario settimanale (es. *Ieri* o date precedenti), mostrando chiaramente la data nella schermata Risultati e calcolando il `GoalImpactBanner` sui totali di quel giorno.
+
+### Miglioramenti UX e Interfaccia
+- **Stile botanico e icone di categoria per pasti senza foto**: nei Risultati i pasti scritti mostrano un header botanico coerente con la Hero Card, badge *"Da descrizione"* e riepilogo del testo inserito; in analisi in corso una card animata con la descrizione; nelle Analisi recenti e nel Diario una miniatura pulita abbinata alla categoria (*Cibo/Piatto unico*, *Bevanda*, *Dolce*, *Snack*, *Frutta e Verdura*).
+
 ## [v1.4.0] - 2026-12-21
 
 ### Nuove Funzionalità

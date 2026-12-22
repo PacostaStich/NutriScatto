@@ -18,6 +18,7 @@ import com.example.model.FoodLogEntry
 import com.example.model.LoggedMealSnapshot
 import com.example.model.MealPortionAdjustment
 import com.example.model.ScannerUiState
+import com.example.model.TextMealInput
 import com.example.model.WeeklyCalendarEvaluator
 import com.example.model.WeeklyCalendarState
 import com.example.util.DateUtils
@@ -95,9 +96,20 @@ class ScannerViewModel(
         )
 
     private val _todayDateKey = MutableStateFlow(DateUtils.todayDateKey())
+    private val _analysisTargetDateKey = MutableStateFlow(DateUtils.todayDateKey())
+    val analysisTargetDateKey: StateFlow<String> = _analysisTargetDateKey.asStateFlow()
 
     val todayTotals: StateFlow<DailyTotals> = _todayDateKey
         .flatMapLatest { today -> repository.observeEntriesForDate(today) }
+        .map { entries -> entries.sumTotals() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DailyTotals()
+        )
+
+    val analysisTargetTotals: StateFlow<DailyTotals> = _analysisTargetDateKey
+        .flatMapLatest { dateKey -> repository.observeEntriesForDate(dateKey) }
         .map { entries -> entries.sumTotals() }
         .stateIn(
             scope = viewModelScope,
@@ -147,6 +159,8 @@ class ScannerViewModel(
         )
 
     private var lastAnalyzedBitmap: Bitmap? = null
+    private var lastAnalyzedTextInput: TextMealInput? = null
+    private var lastTargetDateKey: String = DateUtils.todayDateKey()
     private var analysisJob: Job? = null
 
     init {
@@ -251,10 +265,14 @@ class ScannerViewModel(
         }
     }
 
-    fun analyzePhoto(bitmap: Bitmap) {
+    fun analyzePhoto(bitmap: Bitmap, targetDateKey: String? = null) {
         refreshTodayIfNeeded()
+        val resolvedDateKey = resolveTargetDateKey(targetDateKey)
         analysisJob?.cancel()
         lastAnalyzedBitmap = bitmap
+        lastAnalyzedTextInput = null
+        lastTargetDateKey = resolvedDateKey
+        _analysisTargetDateKey.value = resolvedDateKey
         _bannerMessage.value = null
         _uiState.value = ScannerUiState.Analyzing(previewBitmap = bitmap)
 
@@ -269,6 +287,7 @@ class ScannerViewModel(
                         _uiState.value = ScannerUiState.Success(
                             result = result,
                             adjustment = MealPortionAdjustment.fromResult(result),
+                            targetDateKey = resolvedDateKey,
                             loggedEntryId = null,
                             loggedSnapshot = null
                         )
@@ -290,26 +309,98 @@ class ScannerViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Food analysis failed", e)
-                val isAppCheckError =
-                    e.message.orEmpty().contains("app check", ignoreCase = true) ||
-                        e.localizedMessage.orEmpty().contains("app check", ignoreCase = true)
-                val userMessage = if (isAppCheckError) {
-                    "Verifica di sicurezza dell'app non riuscita (App Check). Controlla connessione e data/ora automatiche del dispositivo, poi riprova."
-                } else {
-                    e.localizedMessage?.takeIf { it.isNotBlank() }
-                        ?: "Si è verificato un errore durante l'analisi della foto."
-                }
                 _uiState.value = ScannerUiState.Error(
                     previewBitmap = bitmap,
-                    message = userMessage
+                    message = mapAnalysisErrorMessage(
+                        e = e,
+                        fallback = "Si è verificato un errore durante l'analisi della foto."
+                    )
                 )
             }
         }
     }
 
+    fun analyzeFoodText(input: TextMealInput, targetDateKey: String? = null) {
+        if (!input.isValid) return
+        refreshTodayIfNeeded()
+        val resolvedDateKey = resolveTargetDateKey(targetDateKey)
+        analysisJob?.cancel()
+        lastAnalyzedBitmap = null
+        lastAnalyzedTextInput = input
+        lastTargetDateKey = resolvedDateKey
+        _analysisTargetDateKey.value = resolvedDateKey
+        _bannerMessage.value = null
+        _uiState.value = ScannerUiState.Analyzing(textInput = input)
+
+        analysisJob = viewModelScope.launch {
+            try {
+                when (val outcome = analyzer.analyzeFoodText(input)) {
+                    is FoodAnalysisOutcome.ValidFood -> {
+                        val result = outcome.result
+                        _recentScans.update { current ->
+                            (listOf(result) + current).take(MAX_RECENT_SCANS)
+                        }
+                        _uiState.value = ScannerUiState.Success(
+                            result = result,
+                            adjustment = MealPortionAdjustment.fromResult(result),
+                            targetDateKey = resolvedDateKey,
+                            loggedEntryId = null,
+                            loggedSnapshot = null
+                        )
+                    }
+                    is FoodAnalysisOutcome.NotFoodOrDrink -> {
+                        _uiState.value = ScannerUiState.NotFood(
+                            textInput = input,
+                            explanation = outcome.explanation
+                        )
+                    }
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Text food analysis timed out after fallback attempt", e)
+                _uiState.value = ScannerUiState.Error(
+                    textInput = input,
+                    message = "L'analisi ha richiesto troppo tempo. Controlla la connessione e riprova."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Text food analysis failed", e)
+                _uiState.value = ScannerUiState.Error(
+                    textInput = input,
+                    message = mapAnalysisErrorMessage(
+                        e = e,
+                        fallback = "Si è verificato un errore durante l'analisi della descrizione."
+                    )
+                )
+            }
+        }
+    }
+
+    private fun resolveTargetDateKey(requested: String?): String {
+        val today = _todayDateKey.value
+        val candidate = requested?.takeIf { it.isNotBlank() } ?: today
+        return if (candidate <= today) candidate else today
+    }
+
+    private fun mapAnalysisErrorMessage(e: Exception, fallback: String): String {
+        val isAppCheckError =
+            e.message.orEmpty().contains("app check", ignoreCase = true) ||
+                e.localizedMessage.orEmpty().contains("app check", ignoreCase = true)
+        return if (isAppCheckError) {
+            "Verifica di sicurezza dell'app non riuscita (App Check). Controlla connessione e data/ora automatiche del dispositivo, poi riprova."
+        } else {
+            e.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
+        }
+    }
+
     fun retryLastAnalysis() {
-        val bitmap = lastAnalyzedBitmap ?: return
-        analyzePhoto(bitmap)
+        val bitmap = lastAnalyzedBitmap
+        if (bitmap != null) {
+            analyzePhoto(bitmap, targetDateKey = lastTargetDateKey)
+            return
+        }
+        val textInput = lastAnalyzedTextInput ?: return
+        analyzeFoodText(textInput, targetDateKey = lastTargetDateKey)
     }
 
     fun cancelAnalysis() {
@@ -364,14 +455,16 @@ class ScannerViewModel(
                 )
                 _uiState.value = current.copy(loggedSnapshot = snapshot)
             } else {
-                val newId = repository.addFoodToTodayLog(
+                val targetDate = resolveTargetDateKey(current.targetDateKey)
+                val newId = repository.addFoodToLog(
                     result = current.result,
-                    adjustment = current.adjustment
+                    adjustment = current.adjustment,
+                    dateKey = targetDate
                 )
-                val today = DateUtils.todayDateKey()
-                _selectedDateKey.value = today
-                _displayedWeekStartKey.value = DateUtils.weekStartDateKey(today)
+                _selectedDateKey.value = targetDate
+                _displayedWeekStartKey.value = DateUtils.weekStartDateKey(targetDate)
                 _uiState.value = current.copy(
+                    targetDateKey = targetDate,
                     loggedEntryId = newId,
                     loggedSnapshot = snapshot
                 )
@@ -424,10 +517,15 @@ class ScannerViewModel(
 
     fun openRecentScan(result: FoodAnalysisResult) {
         refreshTodayIfNeeded()
+        val today = _todayDateKey.value
         lastAnalyzedBitmap = result.photo
+        lastAnalyzedTextInput = null
+        lastTargetDateKey = today
+        _analysisTargetDateKey.value = today
         _uiState.value = ScannerUiState.Success(
             result = result,
             adjustment = MealPortionAdjustment.fromResult(result),
+            targetDateKey = today,
             loggedEntryId = null,
             loggedSnapshot = null
         )

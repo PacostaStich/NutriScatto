@@ -29,12 +29,16 @@ final class ScannerViewModel: ObservableObject {
     @Published var selectedDateWaterGlasses: Int = 0
     @Published var selectedDateTotals: DailyTotals = DailyTotals()
     @Published var todayTotals: DailyTotals = DailyTotals()
+    @Published var analysisTargetDateKey: String
+    @Published var analysisTargetTotals: DailyTotals = DailyTotals()
     @Published var todayWaterGlasses: Int = 0
     @Published var weeklyCalendarState: WeeklyCalendarState
 
     @Published var showNotificationOnboarding: Bool
 
     private var lastAnalyzedImage: UIImage?
+    private var lastAnalyzedTextInput: TextMealInput?
+    private var lastTargetDateKey: String
     private var analysisTask: Task<Void, Never>?
 
     init() {
@@ -44,6 +48,8 @@ final class ScannerViewModel: ObservableObject {
         self.dailyGoal = goal
         self.todayDateKey = today
         self.selectedDateKey = today
+        self.analysisTargetDateKey = today
+        self.lastTargetDateKey = today
         self.displayedWeekStartKey = weekStart
         self.showNotificationOnboarding = !AppPreferences.hasShownNotificationOnboarding
         self.weeklyCalendarState = WeeklyCalendarEvaluator.buildWeekState(
@@ -177,13 +183,18 @@ final class ScannerViewModel: ObservableObject {
         refreshAllData()
     }
 
-    func analyzePhoto(_ image: UIImage) {
+    func analyzePhoto(_ image: UIImage, targetDateKey: String? = nil) {
         refreshTodayIfNeeded()
+        let resolvedDateKey = resolveTargetDateKey(targetDateKey)
         analysisTask?.cancel()
         let prepared = ImageUtils.prepareForAnalysis(image)
         lastAnalyzedImage = prepared
+        lastAnalyzedTextInput = nil
+        lastTargetDateKey = resolvedDateKey
+        analysisTargetDateKey = resolvedDateKey
+        analysisTargetTotals = sumTotals(store.entries(for: resolvedDateKey))
         bannerMessage = nil
-        uiState = .analyzing(previewImage: prepared)
+        uiState = .analyzing(previewImage: prepared, textInput: nil)
 
         analysisTask = Task {
             do {
@@ -198,24 +209,77 @@ final class ScannerViewModel: ObservableObject {
                     uiState = .success(
                         result: result,
                         adjustment: MealPortionAdjustment.from(result: result),
+                        targetDateKey: resolvedDateKey,
                         loggedEntryId: nil,
                         loggedSnapshot: nil
                     )
                 case .notFoodOrDrink(let explanation):
-                    uiState = .notFood(previewImage: prepared, explanation: explanation)
+                    uiState = .notFood(previewImage: prepared, textInput: nil, explanation: explanation)
                 }
             } catch is CancellationError {
                 return
             } catch {
                 guard !Task.isCancelled else { return }
-                uiState = .error(previewImage: prepared, message: error.localizedDescription)
+                uiState = .error(previewImage: prepared, textInput: nil, message: error.localizedDescription)
             }
         }
     }
 
+    func analyzeFoodText(_ input: TextMealInput, targetDateKey: String? = nil) {
+        guard input.isValid else { return }
+        refreshTodayIfNeeded()
+        let resolvedDateKey = resolveTargetDateKey(targetDateKey)
+        analysisTask?.cancel()
+        lastAnalyzedImage = nil
+        lastAnalyzedTextInput = input
+        lastTargetDateKey = resolvedDateKey
+        analysisTargetDateKey = resolvedDateKey
+        analysisTargetTotals = sumTotals(store.entries(for: resolvedDateKey))
+        bannerMessage = nil
+        uiState = .analyzing(previewImage: nil, textInput: input)
+
+        analysisTask = Task {
+            do {
+                let outcome = try await analyzer.analyzeFoodText(input)
+                guard !Task.isCancelled else { return }
+                switch outcome {
+                case .validFood(let result):
+                    recentScans.insert(result, at: 0)
+                    if recentScans.count > Self.maxRecentScans {
+                        recentScans = Array(recentScans.prefix(Self.maxRecentScans))
+                    }
+                    uiState = .success(
+                        result: result,
+                        adjustment: MealPortionAdjustment.from(result: result),
+                        targetDateKey: resolvedDateKey,
+                        loggedEntryId: nil,
+                        loggedSnapshot: nil
+                    )
+                case .notFoodOrDrink(let explanation):
+                    uiState = .notFood(previewImage: nil, textInput: input, explanation: explanation)
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                uiState = .error(previewImage: nil, textInput: input, message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func resolveTargetDateKey(_ requested: String?) -> String {
+        let candidate = (requested?.isEmpty == false) ? requested! : todayDateKey
+        return candidate <= todayDateKey ? candidate : todayDateKey
+    }
+
     func retryLastAnalysis() {
-        guard let image = lastAnalyzedImage else { return }
-        analyzePhoto(image)
+        if let image = lastAnalyzedImage {
+            analyzePhoto(image, targetDateKey: lastTargetDateKey)
+            return
+        }
+        if let textInput = lastAnalyzedTextInput {
+            analyzeFoodText(textInput, targetDateKey: lastTargetDateKey)
+        }
     }
 
     func cancelAnalysis() {
@@ -231,48 +295,53 @@ final class ScannerViewModel: ObservableObject {
     }
 
     func selectPresetMultiplier(_ multiplier: Double) {
-        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
+        guard case .success(let result, let adjustment, let targetDateKey, let loggedId, let loggedSnapshot) = uiState else { return }
         uiState = .success(
             result: result,
             adjustment: adjustment.withPresetMultiplier(multiplier, for: result),
+            targetDateKey: targetDateKey,
             loggedEntryId: loggedId,
             loggedSnapshot: loggedSnapshot
         )
     }
 
     func updateMealWeight(_ weightOrVolume: Int) {
-        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
+        guard case .success(let result, let adjustment, let targetDateKey, let loggedId, let loggedSnapshot) = uiState else { return }
         uiState = .success(
             result: result,
             adjustment: adjustment.withWeight(weightOrVolume, for: result),
+            targetDateKey: targetDateKey,
             loggedEntryId: loggedId,
             loggedSnapshot: loggedSnapshot
         )
     }
 
     func updateMealCalories(_ caloriesKcal: Int) {
-        guard case .success(let result, let adjustment, let loggedId, let loggedSnapshot) = uiState else { return }
+        guard case .success(let result, let adjustment, let targetDateKey, let loggedId, let loggedSnapshot) = uiState else { return }
         uiState = .success(
             result: result,
             adjustment: adjustment.withCalories(caloriesKcal, for: result),
+            targetDateKey: targetDateKey,
             loggedEntryId: loggedId,
             loggedSnapshot: loggedSnapshot
         )
     }
 
     func resetMealAdjustment() {
-        guard case .success(let result, _, let loggedId, let loggedSnapshot) = uiState else { return }
+        guard case .success(let result, _, let targetDateKey, let loggedId, let loggedSnapshot) = uiState else { return }
         uiState = .success(
             result: result,
             adjustment: MealPortionAdjustment.from(result: result),
+            targetDateKey: targetDateKey,
             loggedEntryId: loggedId,
             loggedSnapshot: loggedSnapshot
         )
     }
 
     func addCurrentScanToDiary() {
-        guard case .success(let result, let adjustment, let loggedId, _) = uiState else { return }
+        guard case .success(let result, let adjustment, let targetDateKey, let loggedId, _) = uiState else { return }
         refreshTodayIfNeeded()
+        let resolvedDate = resolveTargetDateKey(targetDateKey)
         let snapshot = LoggedMealSnapshot(
             weightOrVolume: adjustment.weightOrVolume,
             caloriesKcal: adjustment.caloriesKcal,
@@ -283,16 +352,18 @@ final class ScannerViewModel: ObservableObject {
             uiState = .success(
                 result: result,
                 adjustment: adjustment,
+                targetDateKey: resolvedDate,
                 loggedEntryId: existingId,
                 loggedSnapshot: snapshot
             )
         } else {
-            let newId = store.addFoodToTodayLog(result: result, adjustment: adjustment)
-            selectedDateKey = todayDateKey
-            displayedWeekStartKey = DateUtils.weekStartDateKey(todayDateKey)
+            let newId = store.addFoodToLog(result: result, adjustment: adjustment, dateKey: resolvedDate)
+            selectedDateKey = resolvedDate
+            displayedWeekStartKey = DateUtils.weekStartDateKey(resolvedDate)
             uiState = .success(
                 result: result,
                 adjustment: adjustment,
+                targetDateKey: resolvedDate,
                 loggedEntryId: newId,
                 loggedSnapshot: snapshot
             )
@@ -301,12 +372,13 @@ final class ScannerViewModel: ObservableObject {
     }
 
     func removeCurrentScanFromDiary() {
-        guard case .success(let result, let adjustment, let loggedId, _) = uiState,
+        guard case .success(let result, let adjustment, let targetDateKey, let loggedId, _) = uiState,
               let entryId = loggedId else { return }
         store.removeEntry(entryId: entryId)
         uiState = .success(
             result: result,
             adjustment: adjustment,
+            targetDateKey: targetDateKey,
             loggedEntryId: nil,
             loggedSnapshot: nil
         )
@@ -328,7 +400,7 @@ final class ScannerViewModel: ObservableObject {
             carbsGrams: draft.carbsGrams,
             fatGrams: draft.fatGrams
         )
-        if case .success(let result, let adjustment, let loggedId, _) = uiState, loggedId == entry.id {
+        if case .success(let result, let adjustment, let targetDateKey, let loggedId, _) = uiState, loggedId == entry.id {
             let updatedWeight = draft.weightOrVolume ?? adjustment.weightOrVolume
             let updatedAdjustment = adjustment
                 .withWeight(updatedWeight, for: result)
@@ -336,6 +408,7 @@ final class ScannerViewModel: ObservableObject {
             uiState = .success(
                 result: result,
                 adjustment: updatedAdjustment,
+                targetDateKey: targetDateKey,
                 loggedEntryId: loggedId,
                 loggedSnapshot: LoggedMealSnapshot(
                     weightOrVolume: updatedAdjustment.weightOrVolume,
@@ -349,10 +422,11 @@ final class ScannerViewModel: ObservableObject {
 
     func removeDiaryEntry(_ entryId: Int64) {
         store.removeEntry(entryId: entryId)
-        if case .success(let result, let adjustment, let loggedId, _) = uiState, loggedId == entryId {
+        if case .success(let result, let adjustment, let targetDateKey, let loggedId, _) = uiState, loggedId == entryId {
             uiState = .success(
                 result: result,
                 adjustment: adjustment,
+                targetDateKey: targetDateKey,
                 loggedEntryId: nil,
                 loggedSnapshot: nil
             )
@@ -363,9 +437,14 @@ final class ScannerViewModel: ObservableObject {
     func openRecentScan(_ result: FoodAnalysisResult) {
         refreshTodayIfNeeded()
         lastAnalyzedImage = result.photo
+        lastAnalyzedTextInput = nil
+        lastTargetDateKey = todayDateKey
+        analysisTargetDateKey = todayDateKey
+        analysisTargetTotals = todayTotals
         uiState = .success(
             result: result,
             adjustment: MealPortionAdjustment.from(result: result),
+            targetDateKey: todayDateKey,
             loggedEntryId: nil,
             loggedSnapshot: nil
         )
@@ -384,6 +463,14 @@ final class ScannerViewModel: ObservableObject {
         let todEntries = (selectedDateKey == todayDateKey) ? selEntries : store.entries(for: todayDateKey)
         todayTotals = sumTotals(todEntries)
         todayWaterGlasses = store.waterGlasses(for: todayDateKey)
+
+        if analysisTargetDateKey == selectedDateKey {
+            analysisTargetTotals = selectedDateTotals
+        } else if analysisTargetDateKey == todayDateKey {
+            analysisTargetTotals = todayTotals
+        } else {
+            analysisTargetTotals = sumTotals(store.entries(for: analysisTargetDateKey))
+        }
 
         let weekEnd = DateUtils.shiftDateKey(displayedWeekStartKey, deltaDays: 6)
         let aggregates = store.dailyAggregates(from: displayedWeekStartKey, to: weekEnd)

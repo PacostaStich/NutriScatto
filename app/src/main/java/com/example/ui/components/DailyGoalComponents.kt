@@ -347,9 +347,11 @@ fun GoalImpactBanner(
     impact: GoalImpactAssessment,
     isLoggedAtCurrentPortion: Boolean,
     onRemoveFromDiaryClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    targetDayLabel: String? = null
 ) {
     val semantic = LocalNutriSemanticColors.current
+    val customDayLabel = targetDayLabel?.takeIf { it.isNotBlank() }
 
     if (isLoggedAtCurrentPortion) {
         Surface(
@@ -374,7 +376,15 @@ fun GoalImpactBanner(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(R.string.impact_logged_confirmation, impact.addedCalories),
+                        text = if (customDayLabel != null) {
+                            stringResource(
+                                R.string.impact_logged_confirmation_day,
+                                customDayLabel,
+                                impact.addedCalories
+                            )
+                        } else {
+                            stringResource(R.string.impact_logged_confirmation, impact.addedCalories)
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         color = semantic.onPositiveSurface
                     )
@@ -438,7 +448,11 @@ fun GoalImpactBanner(
             GoalAlertLevel.ALREADY_REACHED -> stringResource(R.string.impact_already_reached_title)
             GoalAlertLevel.WILL_EXCEED -> stringResource(R.string.impact_will_exceed_title)
             GoalAlertLevel.APPROACHING -> stringResource(R.string.impact_approaching_title)
-            GoalAlertLevel.SAFE -> stringResource(R.string.impact_safe_title)
+            GoalAlertLevel.SAFE -> if (customDayLabel != null) {
+                stringResource(R.string.impact_safe_title_day, customDayLabel)
+            } else {
+                stringResource(R.string.impact_safe_title)
+            }
         }
 
         val trackColor = contentColor.copy(alpha = 0.14f)
@@ -473,13 +487,24 @@ fun GoalImpactBanner(
                 }
 
                 Text(
-                    text = stringResource(
-                        R.string.impact_preview_line,
-                        state.currentCalories,
-                        state.addedCalories,
-                        state.projectedCalories,
-                        state.targetCalories
-                    ),
+                    text = if (customDayLabel != null) {
+                        stringResource(
+                            R.string.impact_preview_line_day,
+                            customDayLabel,
+                            state.currentCalories,
+                            state.addedCalories,
+                            state.projectedCalories,
+                            state.targetCalories
+                        )
+                    } else {
+                        stringResource(
+                            R.string.impact_preview_line,
+                            state.currentCalories,
+                            state.addedCalories,
+                            state.projectedCalories,
+                            state.targetCalories
+                        )
+                    },
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontFamily = MonoFontFamily,
                         fontWeight = FontWeight.Bold
@@ -589,20 +614,11 @@ fun FoodLogEntryCard(
                         .clip(RoundedCornerShape(14.dp))
                 )
             } else {
-                Surface(
-                    modifier = Modifier.size(58.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Restaurant,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                CategoryPlaceholderBadge(
+                    category = entry.category,
+                    size = 58.dp,
+                    cornerRadius = 14.dp
+                )
             }
 
             Column(

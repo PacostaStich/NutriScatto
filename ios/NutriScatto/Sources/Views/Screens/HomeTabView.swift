@@ -8,6 +8,7 @@ struct HomeTabView: View {
     let bannerMessage: String?
     let onTakePhotoClick: () -> Void
     let onPickGalleryClick: () -> Void
+    let onWriteMealClick: () -> Void
     let onEditGoalClick: () -> Void
     let onOpenRecentScan: (FoodAnalysisResult) -> Void
     let onRemoveRecentScan: (String) -> Void
@@ -139,7 +140,7 @@ struct HomeTabView: View {
                     Text("Scopri cosa c'è nel tuo piatto o bicchiere")
                         .font(NutriTheme.display(26, weight: .semibold))
                         .foregroundColor(.white)
-                    Text("Scatta una foto o carica un'immagine per stimare calorie, macronutrienti e salubrità.")
+                    Text("Scatta una foto, carica dalla galleria o descrivi il tuo pasto per stimare calorie, macro e salubrità.")
                         .font(NutriTheme.body(14))
                         .foregroundColor(.white.opacity(0.88))
                 }
@@ -148,33 +149,51 @@ struct HomeTabView: View {
             }
             .clipped()
 
-            HStack(spacing: 12) {
-                Button(action: onTakePhotoClick) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text("Scatta foto")
-                            .font(NutriTheme.body(15, weight: .semibold))
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    Button(action: onTakePhotoClick) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 16, weight: .semibold))
+                            Text("Scatta foto")
+                                .font(NutriTheme.body(15, weight: .semibold))
+                        }
+                        .foregroundColor(NutriTheme.onPrimary)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 52)
+                        .background(NutriTheme.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .foregroundColor(NutriTheme.onPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .background(NutriTheme.primary)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                    Button(action: onPickGalleryClick) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "photo.on.rectangle.angled")
+                                .font(.system(size: 16, weight: .semibold))
+                            Text("Scegli foto")
+                                .font(NutriTheme.body(15, weight: .semibold))
+                        }
+                        .foregroundColor(NutriTheme.onPrimaryContainer)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 52)
+                        .background(NutriTheme.primaryContainer)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
                 }
 
-                Button(action: onPickGalleryClick) {
+                Button(action: onWriteMealClick) {
                     HStack(spacing: 8) {
-                        Image(systemName: "photo.on.rectangle.angled")
+                        Image(systemName: "square.and.pencil")
                             .font(.system(size: 16, weight: .semibold))
-                        Text("Scegli foto")
+                        Text("Scrivi cosa hai mangiato")
                             .font(NutriTheme.body(15, weight: .semibold))
                     }
-                    .foregroundColor(NutriTheme.onPrimaryContainer)
+                    .foregroundColor(NutriTheme.primary)
                     .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .background(NutriTheme.primaryContainer)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .frame(minHeight: 48)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(NutriTheme.outline, lineWidth: 1)
+                    )
                 }
             }
             .padding(16)
@@ -190,11 +209,19 @@ private struct RecentScanCard: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(uiImage: scan.photo)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            if let photo = scan.photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 64, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                CategoryPlaceholderBadge(
+                    category: scan.category,
+                    size: 64,
+                    cornerRadius: 16
+                )
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(scan.foodName)

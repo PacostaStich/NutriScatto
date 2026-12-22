@@ -148,18 +148,19 @@ class NutritionLogRepository(
         )
     }
 
-    suspend fun addFoodToTodayLog(
+    suspend fun addFoodToLog(
         result: FoodAnalysisResult,
-        adjustment: MealPortionAdjustment
+        adjustment: MealPortionAdjustment,
+        dateKey: String = DateUtils.todayDateKey()
     ): Long {
         val scaled = adjustment.effectiveNutrition(result)
         val unit = result.servingUnit.ifBlank { "g" }
         val servingLabel = adjustment.formatServingLabel(result)
-        val thumbPath = ImageUtils.saveLogThumbnail(context, result.photo)
+        val thumbPath = result.photo?.let { ImageUtils.saveLogThumbnail(context, it) }
 
         return dao.insertEntry(
             FoodLogEntryEntity(
-                dateKey = DateUtils.todayDateKey(),
+                dateKey = dateKey,
                 timestampMs = System.currentTimeMillis(),
                 foodName = result.foodName,
                 category = result.category,

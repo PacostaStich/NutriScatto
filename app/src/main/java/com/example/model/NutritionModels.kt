@@ -12,6 +12,85 @@ const val MEAL_WEIGHT_STEP = 10
 const val MEAL_CALORIES_STEP = 25
 val DEFAULT_PORTION_MULTIPLIERS = listOf(0.5, 1.0, 1.5, 2.0)
 
+enum class TextMealPortionSize(val label: String, val promptDescriptor: String) {
+    SMALL("Piccola", "porzione piccola"),
+    MEDIUM("Media", "porzione media / standard"),
+    LARGE("Grande", "porzione grande / abbondante")
+}
+
+enum class TextMealQuantityUnit(val shortLabel: String, val promptUnit: String) {
+    GRAMS("g", "g"),
+    MILLILITERS("ml", "ml"),
+    SERVINGS("porzioni", "porzioni/pezzi")
+}
+
+data class TextMealInput(
+    val description: String,
+    val portionSize: TextMealPortionSize? = null,
+    val exactAmount: Int? = null,
+    val unit: TextMealQuantityUnit = TextMealQuantityUnit.GRAMS
+) {
+    val trimmedDescription: String
+        get() = description.trim()
+
+    val isValid: Boolean
+        get() = trimmedDescription.isNotEmpty()
+
+    val normalizedAmount: Int?
+        get() = exactAmount?.takeIf { it >= MIN_MEAL_WEIGHT }?.coerceAtMost(MAX_MEAL_WEIGHT)
+
+    fun formatQuantityLabel(): String? {
+        val amount = normalizedAmount
+        if (amount != null) {
+            return when (unit) {
+                TextMealQuantityUnit.GRAMS -> "$amount g"
+                TextMealQuantityUnit.MILLILITERS -> "$amount ml"
+                TextMealQuantityUnit.SERVINGS -> if (amount == 1) "1 porzione" else "$amount porzioni"
+            }
+        }
+        return portionSize?.let { "Porzione ${it.label.lowercase()}" }
+    }
+
+    fun formatSummaryLabel(): String {
+        val quantity = formatQuantityLabel()
+        return if (quantity != null) "$trimmedDescription · $quantity" else trimmedDescription
+    }
+
+    fun buildPromptText(): String = buildString {
+        append("Analizza questo alimento, pasto o bevanda descritto dall'utente e stima porzione, calorie, valori nutrizionali e indice di salubrità.\n")
+        append("Descrizione dell'utente: \"")
+        append(trimmedDescription)
+        append("\"\n")
+        val amount = normalizedAmount
+        when {
+            amount != null && (unit == TextMealQuantityUnit.GRAMS || unit == TextMealQuantityUnit.MILLILITERS) -> {
+                append("Quantità esatta indicata dall'utente: ")
+                append(amount)
+                append(" ")
+                append(unit.promptUnit)
+                append(". Usa ESATTAMENTE servingWeightOrVolume = ")
+                append(amount)
+                append(" e servingUnit = \"")
+                append(unit.promptUnit)
+                append("\" e calcola calorie e tutti i nutrienti per questa esatta quantità.")
+            }
+            amount != null && unit == TextMealQuantityUnit.SERVINGS -> {
+                append("Quantità indicata dall'utente: ")
+                append(if (amount == 1) "1 porzione/pezzo" else "$amount porzioni/pezzi")
+                append(". Stima il peso totale realistico in g o volume in ml corrispondente e calcola calorie e nutrienti per questa quantità.")
+            }
+            portionSize != null -> {
+                append("Dimensione della porzione indicata dall'utente: ")
+                append(portionSize.promptDescriptor)
+                append(". Stima un peso in g o volume in ml realistico coerente con questa taglia.")
+            }
+            else -> {
+                append("Se la descrizione include già pesi, volumi o quantità specifiche (es. '120g', '2 fette', '330ml'), rispettali fedelmente; altrimenti stima una porzione media standard realistica.")
+            }
+        }
+    }
+}
+
 enum class NutriGrade(val letter: String) {
     A("A"),
     B("B"),
@@ -55,7 +134,8 @@ data class NutritionValues(
 data class FoodAnalysisResult(
     val id: String,
     val timestampMs: Long,
-    val photo: Bitmap,
+    val photo: Bitmap? = null,
+    val inputDescription: String? = null,
     val foodName: String,
     val category: String,
     val servingDescription: String,
@@ -74,7 +154,10 @@ data class FoodAnalysisResult(
     val nutritionAdvice: String,
     val healthierAlternative: String,
     val confidenceLevel: String
-)
+) {
+    val isTextAnalysis: Boolean
+        get() = photo == null
+}
 
 sealed interface FoodAnalysisOutcome {
     data class ValidFood(val result: FoodAnalysisResult) : FoodAnalysisOutcome
@@ -197,19 +280,25 @@ data class LoggedMealSnapshot(
 
 sealed interface ScannerUiState {
     data object Idle : ScannerUiState
-    data class Analyzing(val previewBitmap: Bitmap) : ScannerUiState
+    data class Analyzing(
+        val previewBitmap: Bitmap? = null,
+        val textInput: TextMealInput? = null
+    ) : ScannerUiState
     data class Success(
         val result: FoodAnalysisResult,
         val adjustment: MealPortionAdjustment = MealPortionAdjustment.fromResult(result),
+        val targetDateKey: String = "",
         val loggedEntryId: Long? = null,
         val loggedSnapshot: LoggedMealSnapshot? = null
     ) : ScannerUiState
     data class NotFood(
-        val previewBitmap: Bitmap,
+        val previewBitmap: Bitmap? = null,
+        val textInput: TextMealInput? = null,
         val explanation: String
     ) : ScannerUiState
     data class Error(
-        val previewBitmap: Bitmap?,
+        val previewBitmap: Bitmap? = null,
+        val textInput: TextMealInput? = null,
         val message: String
     ) : ScannerUiState
 }

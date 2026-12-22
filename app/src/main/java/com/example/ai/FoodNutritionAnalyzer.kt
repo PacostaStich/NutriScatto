@@ -6,6 +6,7 @@ import com.example.model.FoodAnalysisOutcome
 import com.example.model.FoodAnalysisResult
 import com.example.model.NutriGrade
 import com.example.model.NutritionValues
+import com.example.model.TextMealInput
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -52,10 +53,10 @@ class FoodNutritionAnalyzer {
         Schema.obj(
             properties = mapOf(
                 "isFoodOrDrink" to Schema.boolean(
-                    description = "True if the photo clearly shows a food, meal, snack, ingredient, or beverage. False otherwise."
+                    description = "True if the photo or text description clearly refers to a food, meal, snack, ingredient, or beverage. False otherwise."
                 ),
                 "notFoodReason" to Schema.string(
-                    description = "If isFoodOrDrink is false, brief polite explanation in Italian of what was seen instead.",
+                    description = "If isFoodOrDrink is false, brief polite explanation in Italian of what was seen or described instead.",
                     nullable = true
                 ),
                 "foodName" to Schema.string(
@@ -143,7 +144,7 @@ class FoodNutritionAnalyzer {
                 ),
                 "confidenceLevel" to Schema.enumeration(
                     values = listOf("Alta", "Media", "Bassa"),
-                    description = "Visual estimation confidence level in Italian."
+                    description = "Estimation confidence level in Italian."
                 )
             ),
             optionalProperties = listOf("notFoodReason")
@@ -153,19 +154,20 @@ class FoodNutritionAnalyzer {
     private val systemPrompt = content {
         text(
             """
-            Sei un nutrizionista clinico esperto in analisi visiva di alimenti e bevande.
-            Analizza con precisione scientifica l'immagine fornita (cibo, piatto cucinato, snack, frutta, dolce o bevanda, inclusi prodotti confezionati o etichette visibili).
+            Sei un nutrizionista clinico esperto in analisi nutrizionale di alimenti e bevande, sia da foto sia da descrizione testuale.
+            Analizza con precisione scientifica l'immagine o la descrizione fornita (cibo, piatto cucinato, pasto composto, snack, frutta, dolce o bevanda, inclusi prodotti confezionati o etichette visibili).
             Regole fondamentali:
-            1. Se l'immagine NON contiene cibo o bevande, imposta isFoodOrDrink = false e spiega brevemente in italiano in notFoodReason cosa vedi.
-            2. Se contiene cibo o bevande, stima realisticamente la porzione visibile (peso in g o volume in ml) e calcola calorie (kcal) e valori nutrizionali coerenti tra loro (proteine ~4 kcal/g, carboidrati ~4 kcal/g, grassi ~9 kcal/g, alcol ~7 kcal/g se presente).
-            3. Valuta la salubrità con obiettività (healthScore 0-100 e nutriGrade A-E):
+            1. Se l'immagine o il testo NON riguarda cibo o bevande (es. oggetti, testi casuali o incomprensibili), imposta isFoodOrDrink = false e spiega brevemente in italiano in notFoodReason il motivo.
+            2. Se riguarda cibo o bevande, stima realisticamente la porzione (peso in g o volume in ml) e calcola calorie (kcal) e valori nutrizionali coerenti tra loro (proteine ~4 kcal/g, carboidrati ~4 kcal/g, grassi ~9 kcal/g, alcol ~7 kcal/g se presente).
+            3. Se l'utente specifica un peso in g o un volume in ml esatto, rispettalo rigorosamente in servingWeightOrVolume e servingUnit e calcola tutti i valori nutrizionali esattamente per quella quantità.
+            4. Se l'utente descrive più alimenti o bevande insieme nella stessa frase (pasto completo), aggregali in un'unica voce con nome chiaro, peso/volume complessivo, somma coerente di calorie e macro, tutti gli ingredienti principali in ingredients e valutazione complessiva.
+            5. Valuta la salubrità con obiettività (healthScore 0-100 e nutriGrade A-E):
                - A (80-100): alimenti freschi, minimamente processati, ricchi di fibre/micronutrienti, equilibrati.
                - B (65-79): buone scelte quotidiane con lievi eccessi o densità moderata.
                - C (45-64): consumo moderato, bilanciamento intermedio o porzione calorica.
                - D (25-44): consumo occasionale, ricchi di zuccheri, grassi saturi, sodio o ultra-processati.
                - E (0-24): poco salutare, elevato carico di zuccheri aggiunti, grassi trans/saturi, alcol o ultra-processati.
-            4. Rispondi SEMPRE interamente in italiano chiaro, conciso, utile e non giudicante.
-            5. Se l'utente fornisce una nota contestuale (es. quantità esatta, 'senza zucchero', 'integrale'), integrala nei calcoli.
+            6. Rispondi SEMPRE interamente in italiano chiaro, conciso, utile e non giudicante.
             """.trimIndent()
         )
     }
@@ -252,19 +254,48 @@ class FoodNutritionAnalyzer {
             throw IllegalStateException("Il modello ha restituito una risposta vuota.")
         }
 
-        return parseResponse(rawJson, bitmap)
+        return parseResponse(rawJson, bitmap = bitmap, textInput = null)
     }
 
-    private fun parseResponse(jsonString: String, bitmap: Bitmap): FoodAnalysisOutcome {
+    suspend fun analyzeFoodText(
+        input: TextMealInput
+    ): FoodAnalysisOutcome {
+        val promptContent = content {
+            text(input.buildPromptText())
+        }
+
+        val rawJson = runWithFallback { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(promptContent).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                }
+            }
+            buffer.toString()
+        }
+
+        if (rawJson.isBlank()) {
+            throw IllegalStateException("Il modello ha restituito una risposta vuota.")
+        }
+
+        return parseResponse(rawJson, bitmap = null, textInput = input)
+    }
+
+    internal fun parseResponse(
+        jsonString: String,
+        bitmap: Bitmap? = null,
+        textInput: TextMealInput? = null
+    ): FoodAnalysisOutcome {
         val json = JSONObject(jsonString)
         val isFoodOrDrink = json.optBoolean("isFoodOrDrink", true)
         if (!isFoodOrDrink) {
-            val reason = json.optString(
-                "notFoodReason",
+            val defaultReason = if (textInput != null) {
+                "La descrizione inserita non sembra riferirsi a un alimento o a una bevanda. Prova a indicare un piatto, uno snack o una bevanda."
+            } else {
                 "L'immagine non sembra ritrarre un alimento o una bevanda. Prova a scattare una foto più chiara del piatto o del bicchiere."
-            ).ifBlank {
-                "L'immagine non sembra ritrarre un alimento o una bevanda."
             }
+            val reason = json.optString("notFoodReason", defaultReason).ifBlank { defaultReason }
             return FoodAnalysisOutcome.NotFoodOrDrink(reason)
         }
 
@@ -284,6 +315,7 @@ class FoodNutritionAnalyzer {
             id = UUID.randomUUID().toString(),
             timestampMs = System.currentTimeMillis(),
             photo = bitmap,
+            inputDescription = textInput?.formatSummaryLabel(),
             foodName = json.optString("foodName", "Alimento rilevato"),
             category = json.optString("category", "Cibo"),
             servingDescription = json.optString("servingDescription", "1 porzione"),

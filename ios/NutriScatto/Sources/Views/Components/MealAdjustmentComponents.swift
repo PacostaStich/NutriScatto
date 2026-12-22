@@ -283,14 +283,11 @@ struct EditDiaryMealSheet: View {
                                 .frame(width: 48, height: 48)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         } else {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(NutriTheme.surfaceContainerHigh)
-                                Image(systemName: "fork.knife")
-                                    .font(.system(size: 19))
-                                    .foregroundColor(NutriTheme.onSurfaceVariant)
-                            }
-                            .frame(width: 48, height: 48)
+                            CategoryPlaceholderBadge(
+                                category: entry.category,
+                                size: 48,
+                                cornerRadius: 14
+                            )
                         }
 
                         VStack(alignment: .leading, spacing: 2) {

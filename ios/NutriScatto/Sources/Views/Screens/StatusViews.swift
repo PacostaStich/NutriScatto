@@ -1,15 +1,21 @@
 import SwiftUI
 
 struct AnalyzingView: View {
-    let previewImage: UIImage
+    let previewImage: UIImage?
+    let textInput: TextMealInput?
     let onCancelClick: () -> Void
 
     var body: some View {
         VStack(spacing: 20) {
             Spacer()
 
-            ScanningPhotoPreview(image: previewImage)
-                .frame(maxWidth: 520)
+            if let previewImage {
+                ScanningPhotoPreview(image: previewImage)
+                    .frame(maxWidth: 520)
+            } else if let textInput {
+                AnalyzingTextMealPreview(textInput: textInput)
+                    .frame(maxWidth: 520)
+            }
 
             ProgressView()
                 .scaleEffect(1.25)
@@ -21,7 +27,11 @@ struct AnalyzingView: View {
                     .font(NutriTheme.display(22, weight: .semibold))
                     .foregroundColor(NutriTheme.onBackground)
                     .multilineTextAlignment(.center)
-                Text("Stiamo riconoscendo ingredienti, porzioni, calorie e profilo nutrizionale.")
+                Text(
+                    (textInput != nil && previewImage == nil)
+                        ? "Stiamo analizzando la tua descrizione per stimare porzioni, calorie e profilo nutrizionale."
+                        : "Stiamo riconoscendo ingredienti, porzioni, calorie e profilo nutrizionale."
+                )
                     .font(NutriTheme.body(14))
                     .foregroundColor(NutriTheme.onSurfaceVariant)
                     .multilineTextAlignment(.center)
@@ -48,12 +58,15 @@ struct AnalyzingView: View {
 
 struct FeedbackErrorView: View {
     let previewImage: UIImage?
+    let textInput: TextMealInput?
     let isNotFood: Bool
     let message: String
     let canRetry: Bool
     let onRetryClick: () -> Void
+    let onEditTextClick: () -> Void
     let onTakePhotoClick: () -> Void
     let onPickGalleryClick: () -> Void
+    let onWriteMealClick: () -> Void
     let onBackClick: () -> Void
 
     var body: some View {
@@ -66,6 +79,19 @@ struct FeedbackErrorView: View {
                         .frame(maxWidth: .infinity)
                         .aspectRatio(4.0 / 3.0, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                } else if let textInput {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Hai descritto:")
+                            .font(NutriTheme.body(12, weight: .medium))
+                            .foregroundColor(NutriTheme.onSurfaceVariant)
+                        Text("“\(textInput.formatSummaryLabel())”")
+                            .font(NutriTheme.body(16, weight: .semibold))
+                            .foregroundColor(NutriTheme.onSurface)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(NutriTheme.surfaceContainerLow)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 }
 
                 ZStack {
@@ -102,6 +128,22 @@ struct FeedbackErrorView: View {
                     }
                 }
 
+                if textInput != nil {
+                    let isPrimary = isNotFood || !canRetry
+                    Button(action: onEditTextClick) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.pencil")
+                            Text("Modifica descrizione")
+                        }
+                        .font(NutriTheme.body(15, weight: .semibold))
+                        .foregroundColor(isPrimary ? NutriTheme.onPrimary : NutriTheme.onPrimaryContainer)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: isPrimary ? 52 : 50)
+                        .background(isPrimary ? NutriTheme.primary : NutriTheme.primaryContainer)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                }
+
                 HStack(spacing: 12) {
                     Button(action: onTakePhotoClick) {
                         HStack(spacing: 6) {
@@ -120,6 +162,21 @@ struct FeedbackErrorView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "photo.on.rectangle.angled")
                             Text("Scegli foto")
+                        }
+                        .font(NutriTheme.body(14, weight: .semibold))
+                        .foregroundColor(NutriTheme.onPrimaryContainer)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(NutriTheme.primaryContainer)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                }
+
+                if textInput == nil {
+                    Button(action: onWriteMealClick) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.pencil")
+                            Text("Scrivi cosa hai mangiato")
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.onPrimaryContainer)

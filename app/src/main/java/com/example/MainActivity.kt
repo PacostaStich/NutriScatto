@@ -31,14 +31,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ai.configureAppCheck
 import com.example.model.ScannerUiState
+import com.example.model.TextMealInput
 import com.example.ui.ScannerViewModel
 import com.example.ui.components.NotificationOnboardingDialog
+import com.example.ui.components.TextMealInputSheet
 import com.example.ui.screens.AnalysisResultScreen
 import com.example.ui.screens.AnalyzingScreen
 import com.example.ui.screens.FeedbackErrorScreen
 import com.example.ui.screens.NutriTab
 import com.example.ui.screens.ScannerHomeScreen
 import com.example.ui.theme.NutriScattoTheme
+import com.example.util.DateUtils
 import com.example.util.HydrationReminderManager
 import com.example.util.ImageUtils
 import com.example.util.MorningReminderManager
@@ -76,12 +79,17 @@ private fun NutriScattoApp() {
     val selectedDateWaterGlasses by viewModel.selectedDateWaterGlasses.collectAsStateWithLifecycle()
     val diaryEntries by viewModel.selectedDateEntries.collectAsStateWithLifecycle()
     val todayTotals by viewModel.todayTotals.collectAsStateWithLifecycle()
+    val analysisTargetDateKey by viewModel.analysisTargetDateKey.collectAsStateWithLifecycle()
+    val analysisTargetTotals by viewModel.analysisTargetTotals.collectAsStateWithLifecycle()
     val todayWaterGlasses by viewModel.todayWaterGlasses.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
     var selectedTab by rememberSaveable { mutableStateOf(NutriTab.HOME) }
     var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var showTextMealSheet by remember { mutableStateOf(false) }
+    var textMealSheetDraft by remember { mutableStateOf<TextMealInput?>(null) }
+    var textMealSheetTargetDateKey by remember { mutableStateOf<String?>(null) }
     var showNotificationOnboarding by rememberSaveable {
         mutableStateOf(!NotificationPreferences.hasShownNotificationOnboarding(context))
     }
@@ -190,6 +198,15 @@ private fun NutriScattoApp() {
         )
     }
 
+    fun openTextMealSheet(
+        draft: TextMealInput? = null,
+        targetDateKey: String? = null
+    ) {
+        textMealSheetDraft = draft
+        textMealSheetTargetDateKey = targetDateKey
+        showTextMealSheet = true
+    }
+
     BackHandler(enabled = uiState is ScannerUiState.Idle && selectedTab != NutriTab.HOME) {
         selectedTab = NutriTab.HOME
     }
@@ -211,6 +228,8 @@ private fun NutriScattoApp() {
                 bannerMessage = bannerMessage,
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
+                onWriteMealClick = { openTextMealSheet(draft = null, targetDateKey = null) },
+                onWriteDiaryMealClick = { openTextMealSheet(draft = null, targetDateKey = selectedDateKey) },
                 onSaveGoal = viewModel::saveDailyGoal,
                 onAddWaterGlass = { viewModel.adjustSelectedDayWater(1) },
                 onRemoveWaterGlass = { viewModel.adjustSelectedDayWater(-1) },
@@ -229,6 +248,7 @@ private fun NutriScattoApp() {
         is ScannerUiState.Analyzing -> {
             AnalyzingScreen(
                 previewBitmap = state.previewBitmap,
+                textInput = state.textInput,
                 onCancelClick = viewModel::cancelAnalysis
             )
         }
@@ -237,10 +257,11 @@ private fun NutriScattoApp() {
             AnalysisResultScreen(
                 result = state.result,
                 adjustment = state.adjustment,
+                targetDateKey = state.targetDateKey,
                 loggedEntryId = state.loggedEntryId,
                 loggedSnapshot = state.loggedSnapshot,
                 dailyGoal = dailyGoal,
-                todayTotals = todayTotals,
+                targetDayTotals = analysisTargetTotals,
                 onPresetMultiplierSelect = viewModel::selectPresetMultiplier,
                 onWeightChange = viewModel::updateMealWeight,
                 onCaloriesChange = viewModel::updateMealCalories,
@@ -250,19 +271,35 @@ private fun NutriScattoApp() {
                 onLeaveOutClick = viewModel::returnToScanner,
                 onBackClick = viewModel::returnToScanner,
                 onTakePhotoClick = onTakePhotoClick,
-                onPickGalleryClick = onPickGalleryClick
+                onPickGalleryClick = onPickGalleryClick,
+                onWriteMealClick = {
+                    openTextMealSheet(
+                        draft = null,
+                        targetDateKey = state.targetDateKey.takeIf { it.isNotBlank() }
+                    )
+                }
             )
         }
 
         is ScannerUiState.NotFood -> {
             FeedbackErrorScreen(
                 previewBitmap = state.previewBitmap,
+                textInput = state.textInput,
                 isNotFood = true,
                 message = state.explanation,
                 canRetry = false,
                 onRetryClick = {},
+                onEditTextClick = {
+                    openTextMealSheet(
+                        draft = state.textInput,
+                        targetDateKey = analysisTargetDateKey
+                    )
+                },
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
+                onWriteMealClick = {
+                    openTextMealSheet(draft = null, targetDateKey = analysisTargetDateKey)
+                },
                 onBackClick = viewModel::returnToScanner
             )
         }
@@ -270,15 +307,45 @@ private fun NutriScattoApp() {
         is ScannerUiState.Error -> {
             FeedbackErrorScreen(
                 previewBitmap = state.previewBitmap,
+                textInput = state.textInput,
                 isNotFood = false,
                 message = state.message,
-                canRetry = state.previewBitmap != null,
+                canRetry = state.previewBitmap != null || state.textInput != null,
                 onRetryClick = viewModel::retryLastAnalysis,
+                onEditTextClick = {
+                    openTextMealSheet(
+                        draft = state.textInput,
+                        targetDateKey = analysisTargetDateKey
+                    )
+                },
                 onTakePhotoClick = onTakePhotoClick,
                 onPickGalleryClick = onPickGalleryClick,
+                onWriteMealClick = {
+                    openTextMealSheet(draft = null, targetDateKey = analysisTargetDateKey)
+                },
                 onBackClick = viewModel::returnToScanner
             )
         }
+    }
+
+    if (showTextMealSheet) {
+        val resolvedSheetDate = textMealSheetTargetDateKey
+        val targetDayLabel = when {
+            resolvedSheetDate.isNullOrBlank() || DateUtils.isToday(resolvedSheetDate) -> null
+            DateUtils.isYesterday(resolvedSheetDate) -> context.getString(R.string.day_yesterday)
+            else -> DateUtils.formatShortItalianDate(resolvedSheetDate)
+        }
+        TextMealInputSheet(
+            initialInput = textMealSheetDraft,
+            targetDayLabel = targetDayLabel,
+            onAnalyze = { input ->
+                showTextMealSheet = false
+                viewModel.analyzeFoodText(input, targetDateKey = resolvedSheetDate)
+            },
+            onDismiss = {
+                showTextMealSheet = false
+            }
+        )
     }
 
     if (showNotificationOnboarding) {

@@ -46,10 +46,115 @@ struct NutritionValues: Equatable, Sendable {
     }
 }
 
+enum TextMealPortionSize: String, CaseIterable, Equatable, Sendable, Identifiable {
+    case small = "Piccola"
+    case medium = "Media"
+    case large = "Grande"
+
+    var id: String { rawValue }
+    var label: String { rawValue }
+
+    var promptDescriptor: String {
+        switch self {
+        case .small: return "porzione piccola"
+        case .medium: return "porzione media / standard"
+        case .large: return "porzione grande / abbondante"
+        }
+    }
+}
+
+enum TextMealQuantityUnit: String, CaseIterable, Equatable, Sendable, Identifiable {
+    case grams = "g"
+    case milliliters = "ml"
+    case servings = "porzioni"
+
+    var id: String { rawValue }
+    var shortLabel: String { rawValue }
+
+    var promptUnit: String {
+        switch self {
+        case .grams: return "g"
+        case .milliliters: return "ml"
+        case .servings: return "porzioni/pezzi"
+        }
+    }
+}
+
+struct TextMealInput: Equatable, Sendable {
+    var description: String
+    var portionSize: TextMealPortionSize? = nil
+    var exactAmount: Int? = nil
+    var unit: TextMealQuantityUnit = .grams
+
+    var trimmedDescription: String {
+        description.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var isValid: Bool {
+        !trimmedDescription.isEmpty
+    }
+
+    var normalizedAmount: Int? {
+        guard let amount = exactAmount, amount >= MealLimits.minWeight else { return nil }
+        return min(amount, MealLimits.maxWeight)
+    }
+
+    func formatQuantityLabel() -> String? {
+        if let amount = normalizedAmount {
+            switch unit {
+            case .grams: return "\(amount) g"
+            case .milliliters: return "\(amount) ml"
+            case .servings: return amount == 1 ? "1 porzione" : "\(amount) porzioni"
+            }
+        }
+        if let portionSize {
+            return "Porzione \(portionSize.label.lowercased())"
+        }
+        return nil
+    }
+
+    func formatSummaryLabel() -> String {
+        if let quantity = formatQuantityLabel() {
+            return "\(trimmedDescription) · \(quantity)"
+        }
+        return trimmedDescription
+    }
+
+    func buildPromptText() -> String {
+        var lines: [String] = [
+            "Analizza questo alimento, pasto o bevanda descritto dall'utente e stima porzione, calorie, valori nutrizionali e indice di salubrità.",
+            "Descrizione dell'utente: \"\(trimmedDescription)\""
+        ]
+        if let amount = normalizedAmount {
+            switch unit {
+            case .grams, .milliliters:
+                lines.append(
+                    "Quantità esatta indicata dall'utente: \(amount) \(unit.promptUnit). Usa ESATTAMENTE servingWeightOrVolume = \(amount) e servingUnit = \"\(unit.promptUnit)\" e calcola calorie e tutti i nutrienti per questa esatta quantità."
+                )
+            case .servings:
+                let label = amount == 1 ? "1 porzione/pezzo" : "\(amount) porzioni/pezzi"
+                lines.append(
+                    "Quantità indicata dall'utente: \(label). Stima il peso totale realistico in g o volume in ml corrispondente e calcola calorie e nutrienti per questa quantità."
+                )
+            }
+        } else if let portionSize {
+            lines.append(
+                "Dimensione della porzione indicata dall'utente: \(portionSize.promptDescriptor). Stima un peso in g o volume in ml realistico coerente con questa taglia."
+            )
+        } else {
+            lines.append(
+                "Se la descrizione include già pesi, volumi o quantità specifiche (es. '120g', '2 fette', '330ml'), rispettali fedelmente; altrimenti stima una porzione media standard realistica."
+            )
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
 struct FoodAnalysisResult: Identifiable, Equatable {
     let id: String
     let timestampMs: Int64
-    let photo: UIImage
+    let photo: UIImage?
+    let inputDescription: String?
     let foodName: String
     let category: String
     let servingDescription: String
@@ -68,6 +173,8 @@ struct FoodAnalysisResult: Identifiable, Equatable {
     let nutritionAdvice: String
     let healthierAlternative: String
     let confidenceLevel: String
+
+    var isTextAnalysis: Bool { photo == nil }
 
     static func == (lhs: FoodAnalysisResult, rhs: FoodAnalysisResult) -> Bool {
         lhs.id == rhs.id &&
@@ -219,13 +326,14 @@ struct LoggedMealSnapshot: Equatable, Sendable {
 
 enum ScannerUiState {
     case idle
-    case analyzing(previewImage: UIImage)
+    case analyzing(previewImage: UIImage? = nil, textInput: TextMealInput? = nil)
     case success(
         result: FoodAnalysisResult,
         adjustment: MealPortionAdjustment,
+        targetDateKey: String = "",
         loggedEntryId: Int64? = nil,
         loggedSnapshot: LoggedMealSnapshot? = nil
     )
-    case notFood(previewImage: UIImage, explanation: String)
-    case error(previewImage: UIImage?, message: String)
+    case notFood(previewImage: UIImage? = nil, textInput: TextMealInput? = nil, explanation: String)
+    case error(previewImage: UIImage? = nil, textInput: TextMealInput? = nil, message: String)
 }

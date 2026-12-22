@@ -14,6 +14,7 @@ struct DiaryTabView: View {
     let onPrevWeekClick: () -> Void
     let onNextWeekClick: () -> Void
     let onJumpToTodayClick: () -> Void
+    let onWriteMealClick: () -> Void
     let onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Void
     let onRemoveDiaryEntry: (Int64) -> Void
 
@@ -71,15 +72,30 @@ struct DiaryTabView: View {
                     onOpenSettings: onEditGoalClick
                 )
 
-                HStack {
-                    Text("Pasti del giorno")
-                        .font(NutriTheme.display(22, weight: .semibold))
-                        .foregroundColor(NutriTheme.onBackground)
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Pasti del giorno")
+                            .font(NutriTheme.display(22, weight: .semibold))
+                            .foregroundColor(NutriTheme.onBackground)
+                        if !diaryEntries.isEmpty {
+                            Text(diaryEntries.count == 1 ? "1 pasto" : "\(diaryEntries.count) pasti")
+                                .font(NutriTheme.body(12))
+                                .foregroundColor(NutriTheme.onSurfaceVariant)
+                        }
+                    }
                     Spacer()
-                    if !diaryEntries.isEmpty {
-                        Text(diaryEntries.count == 1 ? "1 pasto" : "\(diaryEntries.count) pasti")
-                            .font(NutriTheme.body(12))
-                            .foregroundColor(NutriTheme.onSurfaceVariant)
+                    Button(action: onWriteMealClick) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "square.and.pencil")
+                                .font(.system(size: 14, weight: .semibold))
+                            Text("Scrivi pasto")
+                                .font(NutriTheme.body(13, weight: .semibold))
+                        }
+                        .foregroundColor(NutriTheme.onPrimaryContainer)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .background(NutriTheme.primaryContainer)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                 }
 
@@ -133,7 +149,7 @@ struct DiaryTabView: View {
                 Text("Nessun alimento registrato")
                     .font(NutriTheme.body(14, weight: .semibold))
                     .foregroundColor(NutriTheme.onSurface)
-                Text("Scatta o carica una foto e scegli se aggiungerla al tuo obiettivo giornaliero.")
+                Text("Scatta una foto, carica dalla galleria oppure descrivi il pasto a parole per aggiungerlo al diario.")
                     .font(NutriTheme.body(12))
                     .foregroundColor(NutriTheme.onSurfaceVariant)
             }

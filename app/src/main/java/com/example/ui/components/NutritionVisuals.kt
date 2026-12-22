@@ -26,6 +26,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BakeryDining
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.LocalCafe
+import androidx.compose.material.icons.rounded.Restaurant
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -46,13 +55,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.NutriGrade
+import com.example.model.TextMealInput
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 import kotlin.math.roundToInt
@@ -392,6 +405,140 @@ fun ScanningPhotoPreview(
                 end = Offset(size.width, lineY),
                 strokeWidth = 3.dp.toPx()
             )
+        }
+    }
+}
+
+fun categoryIcon(category: String): ImageVector = when (category.trim().lowercase()) {
+    "bevanda" -> Icons.Rounded.LocalCafe
+    "dolce" -> Icons.Rounded.Cake
+    "frutta e verdura" -> Icons.Rounded.Eco
+    "snack" -> Icons.Rounded.BakeryDining
+    else -> Icons.Rounded.Restaurant
+}
+
+@Composable
+fun CategoryPlaceholderBadge(
+    category: String,
+    size: Dp,
+    cornerRadius: Dp,
+    modifier: Modifier = Modifier
+) {
+    val iconSize = (size.value * 0.44f).dp
+    Surface(
+        modifier = modifier.size(size),
+        shape = RoundedCornerShape(cornerRadius),
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = categoryIcon(category),
+                contentDescription = category,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(iconSize)
+            )
+        }
+    }
+}
+
+@Composable
+fun AnalyzingTextMealPreview(
+    textInput: TextMealInput,
+    modifier: Modifier = Modifier
+) {
+    val semantic = LocalNutriSemanticColors.current
+    val infiniteTransition = rememberInfiniteTransition(label = "text_meal_pulse")
+    val ringAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.08f,
+        targetValue = 0.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "text_meal_ring_alpha"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        semantic.heroCanopyStart,
+                        semantic.heroCanopyEnd
+                    )
+                )
+            )
+            .drawBehind {
+                val orbCenter = Offset(size.width * 0.88f, size.height * 0.24f)
+                drawCircle(
+                    color = semantic.heroAccentPrimary.copy(alpha = ringAlpha),
+                    radius = size.minDimension * 0.65f,
+                    center = orbCenter
+                )
+                drawCircle(
+                    color = semantic.heroAccentWarm.copy(alpha = ringAlpha * 0.85f),
+                    radius = size.minDimension * 0.36f,
+                    center = orbCenter
+                )
+                drawCircle(
+                    color = semantic.heroAccentPrimary.copy(alpha = ringAlpha + 0.08f),
+                    radius = size.minDimension * 0.50f,
+                    center = orbCenter,
+                    style = Stroke(width = 1.4.dp.toPx())
+                )
+            }
+            .padding(22.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.White.copy(alpha = 0.16f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.EditNote,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.text_meal_analyzing_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White
+                    )
+                }
+            }
+
+            Text(
+                text = "“${textInput.trimmedDescription}”",
+                style = MaterialTheme.typography.headlineSmall,
+                color = Color.White,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            textInput.formatQuantityLabel()?.let { quantity ->
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = quantity,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = MonoFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
     }
 }

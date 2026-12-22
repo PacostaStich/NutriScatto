@@ -102,15 +102,21 @@ final class NutritionLogStore {
     }
 
     @discardableResult
-    func addFoodToTodayLog(result: FoodAnalysisResult, adjustment: MealPortionAdjustment) -> Int64 {
+    func addFoodToLog(
+        result: FoodAnalysisResult,
+        adjustment: MealPortionAdjustment,
+        dateKey: String = DateUtils.todayDateKey()
+    ) -> Int64 {
         let scaled = adjustment.effectiveNutrition(for: result)
         let unit = result.servingUnit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "g" : result.servingUnit
         let servingLabel = adjustment.formatServingLabel(for: result)
         let nextId = (entries.map(\.id).max() ?? 0) + 1
-        let thumbnailName = ImageUtils.saveThumbnail(result.photo, id: "\(nextId)_\(Int64(Date().timeIntervalSince1970))")
+        let thumbnailName = result.photo.flatMap {
+            ImageUtils.saveThumbnail($0, id: "\(nextId)_\(Int64(Date().timeIntervalSince1970))")
+        }
         let entry = FoodLogEntry(
             id: nextId,
-            dateKey: DateUtils.todayDateKey(),
+            dateKey: dateKey,
             timestampMs: Int64(Date().timeIntervalSince1970 * 1000),
             foodName: result.foodName,
             category: result.category,

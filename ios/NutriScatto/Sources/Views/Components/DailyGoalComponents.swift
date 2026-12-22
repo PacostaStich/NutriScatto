@@ -188,7 +188,13 @@ private struct MacroGoalMiniBar: View {
 struct GoalImpactBanner: View {
     let impact: GoalImpactAssessment
     let isLoggedAtCurrentPortion: Bool
+    var targetDayLabel: String? = nil
     let onRemoveFromDiaryClick: () -> Void
+
+    private var customDayLabel: String? {
+        guard let label = targetDayLabel, !label.isEmpty else { return nil }
+        return label
+    }
 
     var body: some View {
         if isLoggedAtCurrentPortion {
@@ -197,7 +203,10 @@ struct GoalImpactBanner: View {
                     .font(.system(size: 22))
                     .foregroundColor(NutriTheme.gradeA)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Aggiunto al diario di oggi (+\(impact.addedCalories) kcal)")
+                    Text(
+                        customDayLabel.map { "Aggiunto al diario di \($0) (+\(impact.addedCalories) kcal)" }
+                            ?? "Aggiunto al diario di oggi (+\(impact.addedCalories) kcal)"
+                    )
                         .font(NutriTheme.body(13, weight: .semibold))
                         .foregroundColor(NutriTheme.onPositiveSurface)
                     Text("\(impact.projectedCalories) / \(impact.targetCalories) kcal")
@@ -230,7 +239,7 @@ struct GoalImpactBanner: View {
                         .foregroundColor(fg)
                 }
 
-                Text("Oggi: \(impact.currentCalories) + \(impact.addedCalories) = \(impact.projectedCalories) / \(impact.targetCalories) kcal")
+                Text("\(customDayLabel ?? "Oggi"): \(impact.currentCalories) + \(impact.addedCalories) = \(impact.projectedCalories) / \(impact.targetCalories) kcal")
                     .font(NutriTheme.mono(13, weight: .bold))
                     .foregroundColor(fg)
 
@@ -304,7 +313,7 @@ struct GoalImpactBanner: View {
                 NutriTheme.onPositiveSurface,
                 NutriTheme.gradeA,
                 "checkmark.circle.fill",
-                "Rientra nel tuo obiettivo di oggi"
+                customDayLabel.map { "Rientra nell'obiettivo di \($0)" } ?? "Rientra nel tuo obiettivo di oggi"
             )
         }
     }
@@ -329,14 +338,11 @@ struct FoodLogEntryCard: View {
                             .frame(width: 58, height: 58)
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     } else {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .fill(NutriTheme.surfaceContainerHigh)
-                            Image(systemName: "fork.knife")
-                                .font(.system(size: 20))
-                                .foregroundColor(NutriTheme.onSurfaceVariant)
-                        }
-                        .frame(width: 58, height: 58)
+                        CategoryPlaceholderBadge(
+                            category: entry.category,
+                            size: 58,
+                            cornerRadius: 14
+                        )
                     }
 
                     VStack(alignment: .leading, spacing: 3) {

@@ -228,6 +228,110 @@ struct ScanningPhotoPreview: View {
     }
 }
 
+enum CategoryIconHelper {
+    static func systemImageName(for category: String) -> String {
+        switch category.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "bevanda":
+            return "cup.and.saucer.fill"
+        case "dolce":
+            return "birthday.cake.fill"
+        case "frutta e verdura":
+            return "leaf.fill"
+        case "snack":
+            return "takeoutbag.and.cup.and.straw.fill"
+        default:
+            return "fork.knife"
+        }
+    }
+}
+
+struct CategoryPlaceholderBadge: View {
+    let category: String
+    let size: CGFloat
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(NutriTheme.primaryContainer)
+            Image(systemName: CategoryIconHelper.systemImageName(for: category))
+                .font(.system(size: size * 0.40, weight: .semibold))
+                .foregroundColor(NutriTheme.onPrimaryContainer)
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel(category)
+    }
+}
+
+struct AnalyzingTextMealPreview: View {
+    let textInput: TextMealInput
+    @State private var ringOpacity: Double = 0.08
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            LinearGradient(
+                colors: [NutriTheme.heroCanopyStart, NutriTheme.heroCanopyEnd],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            GeometryReader { geo in
+                let center = CGPoint(x: geo.size.width * 0.88, y: geo.size.height * 0.24)
+                let minDim = min(geo.size.width, geo.size.height)
+                Circle()
+                    .fill(NutriTheme.heroAccentPrimary.opacity(ringOpacity))
+                    .frame(width: minDim * 1.30, height: minDim * 1.30)
+                    .position(center)
+                Circle()
+                    .fill(NutriTheme.heroAccentWarm.opacity(ringOpacity * 0.85))
+                    .frame(width: minDim * 0.72, height: minDim * 0.72)
+                    .position(center)
+                Circle()
+                    .stroke(NutriTheme.heroAccentPrimary.opacity(ringOpacity + 0.08), lineWidth: 1.4)
+                    .frame(width: minDim * 1.0, height: minDim * 1.0)
+                    .position(center)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 6) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("Analisi da descrizione")
+                        .font(NutriTheme.body(12, weight: .semibold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.16))
+                .clipShape(Capsule())
+
+                Text("“\(textInput.trimmedDescription)”")
+                    .font(NutriTheme.display(22, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(4)
+
+                if let quantity = textInput.formatQuantityLabel() {
+                    Text(quantity)
+                        .font(NutriTheme.mono(13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.white.opacity(0.14))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+            .padding(22)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                ringOpacity = 0.22
+            }
+        }
+    }
+}
+
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8

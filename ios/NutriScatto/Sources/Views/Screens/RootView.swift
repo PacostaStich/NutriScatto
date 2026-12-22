@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var showCamera = false
     @State private var showGalleryPicker = false
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var textMealSheet: TextMealSheetPresentation?
 
     var body: some View {
         ZStack {
@@ -17,19 +18,21 @@ struct RootView: View {
             switch viewModel.uiState {
             case .idle:
                 mainTabScaffold
-            case .analyzing(let image):
+            case .analyzing(let image, let textInput):
                 AnalyzingView(
                     previewImage: image,
+                    textInput: textInput,
                     onCancelClick: viewModel.cancelAnalysis
                 )
-            case .success(let result, let adjustment, let loggedId, let loggedSnapshot):
+            case .success(let result, let adjustment, let targetDateKey, let loggedId, let loggedSnapshot):
                 AnalysisResultView(
                     result: result,
                     adjustment: adjustment,
+                    targetDateKey: targetDateKey,
                     loggedEntryId: loggedId,
                     loggedSnapshot: loggedSnapshot,
                     dailyGoal: viewModel.dailyGoal,
-                    todayTotals: viewModel.todayTotals,
+                    targetDayTotals: viewModel.analysisTargetTotals,
                     onPresetMultiplierSelect: viewModel.selectPresetMultiplier,
                     onWeightChange: viewModel.updateMealWeight,
                     onCaloriesChange: viewModel.updateMealCalories,
@@ -39,28 +42,60 @@ struct RootView: View {
                     onLeaveOutClick: viewModel.returnToScanner,
                     onBackClick: viewModel.returnToScanner,
                     onTakePhotoClick: requestCamera,
-                    onPickGalleryClick: { showGalleryPicker = true }
+                    onPickGalleryClick: { showGalleryPicker = true },
+                    onWriteMealClick: {
+                        openTextMealSheet(
+                            draft: nil,
+                            targetDateKey: targetDateKey.isEmpty ? nil : targetDateKey
+                        )
+                    }
                 )
-            case .notFood(let image, let explanation):
+            case .notFood(let image, let textInput, let explanation):
                 FeedbackErrorView(
                     previewImage: image,
+                    textInput: textInput,
                     isNotFood: true,
                     message: explanation,
                     canRetry: false,
                     onRetryClick: {},
+                    onEditTextClick: {
+                        openTextMealSheet(
+                            draft: textInput,
+                            targetDateKey: viewModel.analysisTargetDateKey
+                        )
+                    },
                     onTakePhotoClick: requestCamera,
                     onPickGalleryClick: { showGalleryPicker = true },
+                    onWriteMealClick: {
+                        openTextMealSheet(
+                            draft: nil,
+                            targetDateKey: viewModel.analysisTargetDateKey
+                        )
+                    },
                     onBackClick: viewModel.returnToScanner
                 )
-            case .error(let image, let message):
+            case .error(let image, let textInput, let message):
                 FeedbackErrorView(
                     previewImage: image,
+                    textInput: textInput,
                     isNotFood: false,
                     message: message,
-                    canRetry: image != nil,
+                    canRetry: image != nil || textInput != nil,
                     onRetryClick: viewModel.retryLastAnalysis,
+                    onEditTextClick: {
+                        openTextMealSheet(
+                            draft: textInput,
+                            targetDateKey: viewModel.analysisTargetDateKey
+                        )
+                    },
                     onTakePhotoClick: requestCamera,
                     onPickGalleryClick: { showGalleryPicker = true },
+                    onWriteMealClick: {
+                        openTextMealSheet(
+                            draft: nil,
+                            targetDateKey: viewModel.analysisTargetDateKey
+                        )
+                    },
                     onBackClick: viewModel.returnToScanner
                 )
             }
@@ -97,6 +132,19 @@ struct RootView: View {
                 onSkipClick: { viewModel.completeNotificationOnboarding(enable: false) }
             )
         }
+        .sheet(item: $textMealSheet) { presentation in
+            TextMealInputSheet(
+                initialInput: presentation.initialInput,
+                targetDayLabel: sheetTargetDayLabel(for: presentation.targetDateKey),
+                onAnalyze: { input in
+                    textMealSheet = nil
+                    viewModel.analyzeFoodText(input, targetDateKey: presentation.targetDateKey)
+                },
+                onDismiss: {
+                    textMealSheet = nil
+                }
+            )
+        }
         .onAppear {
             viewModel.refreshTodayIfNeeded()
             viewModel.syncRemindersOnAppear()
@@ -118,6 +166,7 @@ struct RootView: View {
                 bannerMessage: viewModel.bannerMessage,
                 onTakePhotoClick: requestCamera,
                 onPickGalleryClick: { showGalleryPicker = true },
+                onWriteMealClick: { openTextMealSheet(draft: nil, targetDateKey: nil) },
                 onEditGoalClick: { viewModel.selectedTab = .goals },
                 onOpenRecentScan: viewModel.openRecentScan,
                 onRemoveRecentScan: viewModel.removeRecentScan,
@@ -142,6 +191,7 @@ struct RootView: View {
                 onPrevWeekClick: { viewModel.shiftDisplayedWeek(deltaWeeks: -1) },
                 onNextWeekClick: { viewModel.shiftDisplayedWeek(deltaWeeks: 1) },
                 onJumpToTodayClick: viewModel.jumpToToday,
+                onWriteMealClick: { openTextMealSheet(draft: nil, targetDateKey: viewModel.selectedDateKey) },
                 onUpdateDiaryEntry: viewModel.updateDiaryEntry,
                 onRemoveDiaryEntry: viewModel.removeDiaryEntry
             )
@@ -159,6 +209,19 @@ struct RootView: View {
             }
             .tag(NutriTab.goals)
         }
+    }
+
+    private func openTextMealSheet(draft: TextMealInput?, targetDateKey: String?) {
+        textMealSheet = TextMealSheetPresentation(
+            initialInput: draft,
+            targetDateKey: targetDateKey
+        )
+    }
+
+    private func sheetTargetDayLabel(for dateKey: String?) -> String? {
+        guard let dateKey, !dateKey.isEmpty, !DateUtils.isToday(dateKey) else { return nil }
+        if DateUtils.isYesterday(dateKey) { return "Ieri" }
+        return DateUtils.formatShortItalianDate(dateKey)
     }
 
     private func requestCamera() {

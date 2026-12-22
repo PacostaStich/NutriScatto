@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.NoMeals
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -49,11 +50,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.model.TextMealInput
+import com.example.ui.components.AnalyzingTextMealPreview
 import com.example.ui.components.ScanningPhotoPreview
 
 @Composable
 fun AnalyzingScreen(
-    previewBitmap: Bitmap,
+    previewBitmap: Bitmap?,
+    textInput: TextMealInput?,
     onCancelClick: () -> Unit
 ) {
     BackHandler(onBack = onCancelClick)
@@ -76,7 +80,10 @@ fun AnalyzingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                ScanningPhotoPreview(bitmap = previewBitmap)
+                when {
+                    previewBitmap != null -> ScanningPhotoPreview(bitmap = previewBitmap)
+                    textInput != null -> AnalyzingTextMealPreview(textInput = textInput)
+                }
 
                 CircularProgressIndicator(
                     modifier = Modifier.size(36.dp),
@@ -95,7 +102,13 @@ fun AnalyzingScreen(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = stringResource(R.string.analyzing_subtitle),
+                        text = stringResource(
+                            if (textInput != null && previewBitmap == null) {
+                                R.string.analyzing_text_subtitle
+                            } else {
+                                R.string.analyzing_subtitle
+                            }
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -122,12 +135,15 @@ fun AnalyzingScreen(
 @Composable
 fun FeedbackErrorScreen(
     previewBitmap: Bitmap?,
+    textInput: TextMealInput?,
     isNotFood: Boolean,
     message: String,
     canRetry: Boolean,
     onRetryClick: () -> Unit,
+    onEditTextClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit,
     onBackClick: () -> Unit
 ) {
     BackHandler(onBack = onBackClick)
@@ -162,6 +178,28 @@ fun FeedbackErrorScreen(
                             .aspectRatio(4f / 3f)
                             .clip(RoundedCornerShape(24.dp))
                     )
+                } else if (textInput != null) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.text_meal_your_input_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "“${textInput.formatSummaryLabel()}”",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
 
                 Surface(
@@ -233,6 +271,50 @@ fun FeedbackErrorScreen(
                     }
                 }
 
+                if (textInput != null) {
+                    if (isNotFood || !canRetry) {
+                        Button(
+                            onClick = onEditTextClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .testTag("edit_text_meal_button"),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = stringResource(R.string.cd_write_meal_icon),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.action_edit_description),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = onEditTextClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 50.dp)
+                                .testTag("edit_text_meal_button"),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = stringResource(R.string.cd_write_meal_icon),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.action_edit_description),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -273,6 +355,28 @@ fun FeedbackErrorScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.action_pick_gallery),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                if (textInput == null) {
+                    FilledTonalButton(
+                        onClick = onWriteMealClick,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp)
+                            .testTag("error_write_meal_button"),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.EditNote,
+                            contentDescription = stringResource(R.string.cd_write_meal_icon),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_write_meal),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }

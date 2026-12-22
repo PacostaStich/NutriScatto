@@ -453,20 +453,11 @@ fun EditDiaryMealSheetContent(
                         .clip(RoundedCornerShape(14.dp))
                 )
             } else {
-                Surface(
-                    modifier = Modifier.size(48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Restaurant,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                CategoryPlaceholderBadge(
+                    category = entry.category,
+                    size = 48.dp,
+                    cornerRadius = 14.dp
+                )
             }
 
             Column(modifier = Modifier.weight(1f)) {

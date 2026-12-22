@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Restaurant
@@ -58,10 +59,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -82,21 +86,24 @@ import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.MacroDistributionBar
 import com.example.ui.components.MealAdjustmentCard
 import com.example.ui.components.NutriGradeStrip
+import com.example.ui.components.categoryIcon
 import com.example.ui.components.formatGrams
 import com.example.ui.components.gradeColor
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import com.example.util.DateUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalysisResultScreen(
     result: FoodAnalysisResult,
     adjustment: MealPortionAdjustment,
+    targetDateKey: String,
     loggedEntryId: Long?,
     loggedSnapshot: LoggedMealSnapshot?,
     dailyGoal: DailyGoal,
-    todayTotals: DailyTotals,
+    targetDayTotals: DailyTotals,
     onPresetMultiplierSelect: (Double) -> Unit,
     onWeightChange: (Int) -> Unit,
     onCaloriesChange: (Int) -> Unit,
@@ -106,9 +113,16 @@ fun AnalysisResultScreen(
     onLeaveOutClick: () -> Unit,
     onBackClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
-    onPickGalleryClick: () -> Unit
+    onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit
 ) {
     BackHandler(onBack = onBackClick)
+
+    val targetDayLabel = when {
+        targetDateKey.isBlank() || DateUtils.isToday(targetDateKey) -> null
+        DateUtils.isYesterday(targetDateKey) -> stringResource(R.string.day_yesterday)
+        else -> DateUtils.formatShortItalianDate(targetDateKey)
+    }
 
     val scaledNutrition = remember(result, adjustment) {
         adjustment.effectiveNutrition(result)
@@ -119,17 +133,17 @@ fun AnalysisResultScreen(
         loggedSnapshot?.weightOrVolume == adjustment.weightOrVolume &&
         loggedSnapshot.caloriesKcal == adjustment.caloriesKcal
 
-    val baselineTotals = remember(todayTotals, isLogged, loggedSnapshot) {
+    val baselineTotals = remember(targetDayTotals, isLogged, loggedSnapshot) {
         if (isLogged && loggedSnapshot != null) {
             val prev = loggedSnapshot.nutrition
             DailyTotals(
-                caloriesKcal = (todayTotals.caloriesKcal - prev.caloriesKcal).coerceAtLeast(0),
-                proteinGrams = (todayTotals.proteinGrams - prev.proteinGrams).coerceAtLeast(0.0),
-                carbsGrams = (todayTotals.carbsGrams - prev.carbsGrams).coerceAtLeast(0.0),
-                fatGrams = (todayTotals.fatGrams - prev.fatGrams).coerceAtLeast(0.0)
+                caloriesKcal = (targetDayTotals.caloriesKcal - prev.caloriesKcal).coerceAtLeast(0),
+                proteinGrams = (targetDayTotals.proteinGrams - prev.proteinGrams).coerceAtLeast(0.0),
+                carbsGrams = (targetDayTotals.carbsGrams - prev.carbsGrams).coerceAtLeast(0.0),
+                fatGrams = (targetDayTotals.fatGrams - prev.fatGrams).coerceAtLeast(0.0)
             )
         } else {
-            todayTotals
+            targetDayTotals
         }
     }
 
@@ -187,13 +201,15 @@ fun AnalysisResultScreen(
         bottomBar = {
             ResultBottomActionBar(
                 scaledCalories = scaledNutrition.caloriesKcal,
+                targetDayLabel = targetDayLabel,
                 isLogged = isLogged,
                 isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
                 onAddToDiaryClick = onAddToDiaryClick,
                 onRemoveFromDiaryClick = onRemoveFromDiaryClick,
                 onLeaveOutClick = onLeaveOutClick,
                 onTakePhotoClick = onTakePhotoClick,
-                onPickGalleryClick = onPickGalleryClick
+                onPickGalleryClick = onPickGalleryClick,
+                onWriteMealClick = onWriteMealClick
             )
         }
     ) { innerPadding ->
@@ -226,9 +242,10 @@ fun AnalysisResultScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item(key = "photo_header") {
-                            PhotoFoodHeaderCard(
+                            FoodHeaderCard(
                                 result = result,
-                                adjustment = adjustment
+                                adjustment = adjustment,
+                                targetDayLabel = targetDayLabel
                             )
                         }
                         item(key = "portion_bar") {
@@ -245,7 +262,8 @@ fun AnalysisResultScreen(
                             GoalImpactBanner(
                                 impact = goalImpact,
                                 isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
-                                onRemoveFromDiaryClick = onRemoveFromDiaryClick
+                                onRemoveFromDiaryClick = onRemoveFromDiaryClick,
+                                targetDayLabel = targetDayLabel
                             )
                         }
                         item(key = "calorie_card") {
@@ -293,7 +311,7 @@ fun AnalysisResultScreen(
                             )
                         }
                         item(key = "disclaimer") {
-                            DisclaimerFooter()
+                            DisclaimerFooter(isTextAnalysis = result.isTextAnalysis)
                         }
                     }
                 }
@@ -317,9 +335,10 @@ fun AnalysisResultScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item(key = "photo_header") {
-                            PhotoFoodHeaderCard(
+                            FoodHeaderCard(
                                 result = result,
-                                adjustment = adjustment
+                                adjustment = adjustment,
+                                targetDayLabel = targetDayLabel
                             )
                         }
                         item(key = "portion_bar") {
@@ -336,7 +355,8 @@ fun AnalysisResultScreen(
                             GoalImpactBanner(
                                 impact = goalImpact,
                                 isLoggedAtCurrentPortion = isLoggedAtCurrentValues,
-                                onRemoveFromDiaryClick = onRemoveFromDiaryClick
+                                onRemoveFromDiaryClick = onRemoveFromDiaryClick,
+                                targetDayLabel = targetDayLabel
                             )
                         }
                         item(key = "calorie_card") {
@@ -370,7 +390,7 @@ fun AnalysisResultScreen(
                             )
                         }
                         item(key = "disclaimer") {
-                            DisclaimerFooter()
+                            DisclaimerFooter(isTextAnalysis = result.isTextAnalysis)
                         }
                     }
                 }
@@ -380,11 +400,36 @@ fun AnalysisResultScreen(
 }
 
 @Composable
-private fun PhotoFoodHeaderCard(
+private fun FoodHeaderCard(
     result: FoodAnalysisResult,
-    adjustment: MealPortionAdjustment
+    adjustment: MealPortionAdjustment,
+    targetDayLabel: String?
 ) {
-    val imageBitmap = remember(result.id) { result.photo.asImageBitmap() }
+    val photo = result.photo
+    if (photo != null) {
+        PhotoFoodHeaderCard(
+            photo = photo,
+            result = result,
+            adjustment = adjustment,
+            targetDayLabel = targetDayLabel
+        )
+    } else {
+        TextFoodHeaderCard(
+            result = result,
+            adjustment = adjustment,
+            targetDayLabel = targetDayLabel
+        )
+    }
+}
+
+@Composable
+private fun PhotoFoodHeaderCard(
+    photo: android.graphics.Bitmap,
+    result: FoodAnalysisResult,
+    adjustment: MealPortionAdjustment,
+    targetDayLabel: String?
+) {
+    val imageBitmap = remember(result.id) { photo.asImageBitmap() }
     val semantic = LocalNutriSemanticColors.current
 
     Box(
@@ -412,6 +457,22 @@ private fun PhotoFoodHeaderCard(
                     )
                 )
         )
+        if (!targetDayLabel.isNullOrBlank()) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.Black.copy(alpha = 0.45f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(14.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.text_meal_sheet_target_day, targetDayLabel),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -437,6 +498,158 @@ private fun PhotoFoodHeaderCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White.copy(alpha = 0.9f)
             )
+        }
+    }
+}
+
+@Composable
+private fun TextFoodHeaderCard(
+    result: FoodAnalysisResult,
+    adjustment: MealPortionAdjustment,
+    targetDayLabel: String?
+) {
+    val semantic = LocalNutriSemanticColors.current
+    val servingLine = adjustment.formatServingLabel(result)
+    val isCustomizedWithoutPreset = adjustment.isCustomized(result) &&
+        adjustment.activePresetMultiplier(result) == null
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        semantic.heroCanopyStart,
+                        semantic.heroCanopyEnd
+                    )
+                )
+            )
+            .drawBehind {
+                val orbCenter = Offset(size.width * 0.88f, size.height * 0.24f)
+                drawCircle(
+                    color = semantic.heroAccentPrimary.copy(alpha = 0.12f),
+                    radius = size.minDimension * 0.64f,
+                    center = orbCenter
+                )
+                drawCircle(
+                    color = semantic.heroAccentWarm.copy(alpha = 0.14f),
+                    radius = size.minDimension * 0.34f,
+                    center = orbCenter
+                )
+                drawCircle(
+                    color = semantic.heroAccentPrimary.copy(alpha = 0.18f),
+                    radius = size.minDimension * 0.48f,
+                    center = orbCenter,
+                    style = Stroke(width = 1.2.dp.toPx())
+                )
+            }
+            .padding(20.dp)
+            .testTag("text_food_header_card")
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.18f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.text_meal_badge),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    if (!targetDayLabel.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = Color.White.copy(alpha = 0.18f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.text_meal_sheet_target_day, targetDayLabel),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.size(40.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.16f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = categoryIcon(result.category),
+                            contentDescription = result.category,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = result.foodName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isCustomizedWithoutPreset) {
+                        stringResource(R.string.custom_serving_label, servingLine)
+                    } else {
+                        stringResource(R.string.estimated_serving, servingLine)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.9f)
+                )
+            }
+
+            if (!result.inputDescription.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = "“${result.inputDescription}”",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.92f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -970,9 +1183,11 @@ private fun IngredientsAndAllergensCard(
 }
 
 @Composable
-private fun DisclaimerFooter() {
+private fun DisclaimerFooter(isTextAnalysis: Boolean) {
     Text(
-        text = stringResource(R.string.disclaimer_text),
+        text = stringResource(
+            if (isTextAnalysis) R.string.disclaimer_text_description else R.string.disclaimer_text
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
@@ -982,13 +1197,15 @@ private fun DisclaimerFooter() {
 @Composable
 private fun ResultBottomActionBar(
     scaledCalories: Int,
+    targetDayLabel: String?,
     isLogged: Boolean,
     isLoggedAtCurrentPortion: Boolean,
     onAddToDiaryClick: () -> Unit,
     onRemoveFromDiaryClick: () -> Unit,
     onLeaveOutClick: () -> Unit,
     onTakePhotoClick: () -> Unit,
-    onPickGalleryClick: () -> Unit
+    onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -1048,10 +1265,14 @@ private fun ResultBottomActionBar(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isLogged) {
-                            stringResource(R.string.action_update_in_diary, scaledCalories)
-                        } else {
-                            stringResource(R.string.action_add_to_diary, scaledCalories)
+                        text = when {
+                            isLogged -> stringResource(R.string.action_update_in_diary, scaledCalories)
+                            !targetDayLabel.isNullOrBlank() -> stringResource(
+                                R.string.action_add_to_diary_day,
+                                targetDayLabel,
+                                scaledCalories
+                            )
+                            else -> stringResource(R.string.action_add_to_diary, scaledCalories)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
@@ -1064,16 +1285,17 @@ private fun ResultBottomActionBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
                     onClick = onTakePhotoClick,
                     modifier = Modifier
-                        .weight(1.1f)
+                        .weight(1f)
                         .heightIn(min = 50.dp)
                         .testTag("result_new_scan_camera"),
                     shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1084,10 +1306,12 @@ private fun ResultBottomActionBar(
                         contentDescription = stringResource(R.string.cd_camera_icon),
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.action_take_photo),
-                        style = MaterialTheme.typography.labelLarge
+                        text = stringResource(R.string.action_take_photo_short),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -1098,6 +1322,7 @@ private fun ResultBottomActionBar(
                         .heightIn(min = 50.dp)
                         .testTag("result_new_scan_gallery"),
                     shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1108,10 +1333,35 @@ private fun ResultBottomActionBar(
                         contentDescription = stringResource(R.string.cd_gallery_icon),
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.action_pick_gallery),
-                        style = MaterialTheme.typography.labelLarge
+                        text = stringResource(R.string.action_pick_gallery_short),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onWriteMealClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 50.dp)
+                        .testTag("result_new_scan_text"),
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.EditNote,
+                        contentDescription = stringResource(R.string.cd_write_meal_icon),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.action_write_meal_short),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

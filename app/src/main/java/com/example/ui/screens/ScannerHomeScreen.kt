@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Eco
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,6 +43,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -71,6 +73,7 @@ import com.example.model.DiaryEntryEditDraft
 import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.WeeklyCalendarState
+import com.example.ui.components.CategoryPlaceholderBadge
 import com.example.ui.components.DailyGoalDashboardCard
 import com.example.ui.components.NUTRI_FLOATING_PILL_CLEARANCE
 import com.example.ui.components.NutriFrostedPillBottomBar
@@ -103,6 +106,8 @@ fun ScannerHomeScreen(
     bannerMessage: String?,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit,
+    onWriteDiaryMealClick: () -> Unit,
     onSaveGoal: (DailyGoal) -> Unit,
     onAddWaterGlass: () -> Unit,
     onRemoveWaterGlass: () -> Unit,
@@ -153,6 +158,7 @@ fun ScannerHomeScreen(
                                 bottomInset = contentBottomInset,
                                 onTakePhotoClick = onTakePhotoClick,
                                 onPickGalleryClick = onPickGalleryClick,
+                                onWriteMealClick = onWriteMealClick,
                                 onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
                                 onOpenRecentScan = onOpenRecentScan,
                                 onRemoveRecentScan = onRemoveRecentScan,
@@ -177,6 +183,7 @@ fun ScannerHomeScreen(
                                 onPrevWeekClick = onPrevWeekClick,
                                 onNextWeekClick = onNextWeekClick,
                                 onJumpToTodayClick = onJumpToTodayClick,
+                                onWriteMealClick = onWriteDiaryMealClick,
                                 onUpdateDiaryEntry = onUpdateDiaryEntry,
                                 onRemoveDiaryEntry = onRemoveDiaryEntry
                             )
@@ -215,6 +222,7 @@ private fun HomeTabContent(
     bottomInset: Dp,
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit,
     onEditGoalClick: () -> Unit,
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
@@ -264,7 +272,8 @@ private fun HomeTabContent(
             item(key = "hero") {
                 HeroScannerCard(
                     onTakePhotoClick = onTakePhotoClick,
-                    onPickGalleryClick = onPickGalleryClick
+                    onPickGalleryClick = onPickGalleryClick,
+                    onWriteMealClick = onWriteMealClick
                 )
             }
 
@@ -396,7 +405,8 @@ private fun InfoBannerCard(
 @Composable
 private fun HeroScannerCard(
     onTakePhotoClick: () -> Unit,
-    onPickGalleryClick: () -> Unit
+    onPickGalleryClick: () -> Unit,
+    onWriteMealClick: () -> Unit
 ) {
     val semantic = LocalNutriSemanticColors.current
 
@@ -459,56 +469,81 @@ private fun HeroScannerCard(
                 }
             }
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Button(
-                    onClick = onTakePhotoClick,
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .heightIn(min = 52.dp)
-                        .testTag("take_photo_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CameraAlt,
-                        contentDescription = stringResource(R.string.cd_camera_icon),
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_take_photo),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Button(
+                        onClick = onTakePhotoClick,
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .heightIn(min = 52.dp)
+                            .testTag("take_photo_button"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CameraAlt,
+                            contentDescription = stringResource(R.string.cd_camera_icon),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_take_photo),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = onPickGalleryClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 52.dp)
+                            .testTag("pick_gallery_button"),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhotoLibrary,
+                            contentDescription = stringResource(R.string.cd_gallery_icon),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.action_pick_gallery),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
 
-                FilledTonalButton(
-                    onClick = onPickGalleryClick,
+                OutlinedButton(
+                    onClick = onWriteMealClick,
                     modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 52.dp)
-                        .testTag("pick_gallery_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("write_meal_button"),
+                    shape = RoundedCornerShape(16.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.PhotoLibrary,
-                        contentDescription = stringResource(R.string.cd_gallery_icon),
+                        imageVector = Icons.Rounded.EditNote,
+                        contentDescription = stringResource(R.string.cd_write_meal_icon),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.action_pick_gallery),
+                        text = stringResource(R.string.action_write_meal),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -523,7 +558,7 @@ private fun RecentScanCard(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val thumbBitmap = remember(scan.id) { scan.photo.asImageBitmap() }
+    val thumbBitmap = remember(scan.id) { scan.photo?.asImageBitmap() }
     val badgeColor = gradeColor(scan.nutriGrade)
 
     Surface(
@@ -543,14 +578,22 @@ private fun RecentScanCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Image(
-                bitmap = thumbBitmap,
-                contentDescription = scan.foodName,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(16.dp))
-            )
+            if (thumbBitmap != null) {
+                Image(
+                    bitmap = thumbBitmap,
+                    contentDescription = scan.foodName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                )
+            } else {
+                CategoryPlaceholderBadge(
+                    category = scan.category,
+                    size = 64.dp,
+                    cornerRadius = 16.dp
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
