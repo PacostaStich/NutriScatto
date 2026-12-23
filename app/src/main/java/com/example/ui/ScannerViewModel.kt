@@ -23,10 +23,22 @@ import com.example.model.WeeklyCalendarEvaluator
 import com.example.model.WeeklyCalendarState
 import com.example.util.DateUtils
 import com.example.util.HydrationReminderManager
+import com.google.firebase.ai.type.InvalidAPIKeyException
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
+import com.google.firebase.ai.type.ServiceDisabledException
+import com.google.firebase.ai.type.UnknownException
+import com.google.firebase.ai.type.UnsupportedUserLocationException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -382,16 +394,8 @@ class ScannerViewModel(
         return if (candidate <= today) candidate else today
     }
 
-    private fun mapAnalysisErrorMessage(e: Exception, fallback: String): String {
-        val isAppCheckError =
-            e.message.orEmpty().contains("app check", ignoreCase = true) ||
-                e.localizedMessage.orEmpty().contains("app check", ignoreCase = true)
-        return if (isAppCheckError) {
-            "Verifica di sicurezza dell'app non riuscita (App Check). Controlla connessione e data/ora automatiche del dispositivo, poi riprova."
-        } else {
-            e.localizedMessage?.takeIf { it.isNotBlank() } ?: fallback
-        }
-    }
+    private fun mapAnalysisErrorMessage(e: Exception, fallback: String): String =
+        formatFoodAnalysisErrorMessage(e = e, fallback = fallback)
 
     fun retryLastAnalysis() {
         val bitmap = lastAnalyzedBitmap
@@ -564,4 +568,75 @@ class ScannerViewModel(
             }
         }
     }
+}
+
+private const val GENERIC_FIREBASE_UNKNOWN_MESSAGE = "something unexpected happened"
+
+internal fun formatFoodAnalysisErrorMessage(e: Exception, fallback: String): String {
+    val chain = mutableListOf<Throwable>()
+    val seen = mutableSetOf<Throwable>()
+    var current: Throwable? = e
+    while (current != null && chain.size < 8 && seen.add(current)) {
+        chain.add(current)
+        current = current.cause
+    }
+
+    val messages = chain.flatMap { t ->
+        listOfNotNull(t.message, t.localizedMessage)
+    }.map { it.trim() }.filter { it.isNotEmpty() }
+
+    if (messages.any { it.contains("app check", ignoreCase = true) }) {
+        return "Verifica di sicurezza dell'app non riuscita (App Check). Controlla connessione e data/ora automatiche del dispositivo, poi riprova."
+    }
+
+    if (chain.any { it is RequestTimeoutException || it is SocketTimeoutException || it is TimeoutCancellationException } ||
+        messages.any { it.contains("deadline exceeded", ignoreCase = true) || it.contains("timed out", ignoreCase = true) }
+    ) {
+        return "L'analisi ha richiesto troppo tempo. Controlla la connessione e riprova."
+    }
+
+    if (chain.any { it is SSLException }) {
+        return "Connessione sicura non riuscita. Controlla la rete e che data/ora del dispositivo siano automatiche, poi riprova."
+    }
+
+    if (chain.any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException || it is SocketException }) {
+        return "Problema di connessione durante l'analisi. Controlla la rete Internet e riprova."
+    }
+
+    if (chain.any { it is InvalidAPIKeyException }) {
+        return "Configurazione del servizio IA non valida (chiave API)."
+    }
+
+    if (chain.any { it is ServiceDisabledException }) {
+        return "Servizio di analisi IA disabilitato per questo progetto."
+    }
+
+    if (chain.any { it is UnsupportedUserLocationException }) {
+        return "Servizio di analisi IA non disponibile nella tua area geografica."
+    }
+
+    if (chain.any { it is QuotaExceededException }) {
+        return "Limite temporaneo di richieste raggiunto. Attendi qualche minuto e riprova."
+    }
+
+    val isGenericUnknown = e is UnknownException ||
+        e.localizedMessage.orEmpty().trim().trimEnd('.').equals(GENERIC_FIREBASE_UNKNOWN_MESSAGE, ignoreCase = true)
+
+    if (isGenericUnknown) {
+        val cause = chain.drop(1).firstOrNull()
+        if (cause != null) {
+            val causeMessage = cause.localizedMessage
+                ?.takeIf { it.isNotBlank() && !it.trim().trimEnd('.').equals(GENERIC_FIREBASE_UNKNOWN_MESSAGE, ignoreCase = true) }
+            val detail = if (causeMessage != null) {
+                "${cause::class.java.simpleName}: $causeMessage"
+            } else {
+                cause::class.java.simpleName
+            }
+            return "$fallback\nDettaglio: $detail"
+        }
+        return fallback
+    }
+
+    val directMessage = e.localizedMessage?.takeIf { it.isNotBlank() }
+    return directMessage ?: fallback
 }

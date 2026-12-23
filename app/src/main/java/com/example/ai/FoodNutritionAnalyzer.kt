@@ -13,8 +13,10 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
 import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.SerializationException
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.UnknownException
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
@@ -197,17 +199,37 @@ class FoodNutritionAnalyzer {
         createModel(FALLBACK_MODEL, ThinkingLevel.MINIMAL)
     }
 
-    private fun isTransientAiFailure(e: Exception): Boolean {
+    internal fun throwableChain(error: Throwable, maxDepth: Int = 8): List<Throwable> {
+        val chain = mutableListOf<Throwable>()
+        val seen = mutableSetOf<Throwable>()
+        var current: Throwable? = error
+        while (current != null && chain.size < maxDepth && seen.add(current)) {
+            chain.add(current)
+            current = current.cause
+        }
+        return chain
+    }
+
+    internal fun isTransientAiFailure(e: Exception): Boolean {
+        val chain = throwableChain(e)
+        val combinedMessages = chain.mapNotNull { it.message?.lowercase() }
+        val isNonTransient = combinedMessages.any { message ->
+            "app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)
+        }
+        if (isNonTransient) {
+            return false
+        }
         if (e is RequestTimeoutException || e is QuotaExceededException) {
             return true
         }
+        if (e is UnknownException || e is SerializationException) {
+            return true
+        }
         if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
+            return combinedMessages.any { message ->
+                TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                    TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
             }
-            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
-                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
         }
         return false
     }
@@ -226,7 +248,11 @@ class FoodNutritionAnalyzer {
             if (!isTransientAiFailure(e)) {
                 throw e
             }
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
+            val causeSummary = throwableChain(e).joinToString(" -> ") { t ->
+                val msg = t.message?.takeIf { it.isNotBlank() }
+                if (msg != null) "${t::class.java.simpleName}: $msg" else t::class.java.simpleName
+            }
+            Log.w(TAG, "Primary model failed ($causeSummary); falling back to $FALLBACK_MODEL", e)
         }
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
     }

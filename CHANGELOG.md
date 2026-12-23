@@ -2,6 +2,11 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.3] - 2026-12-23
+- Quando l'analisi di una foto o di un pasto scritto incontra un errore imprevisto, l'app prova automaticamente il modello di riserva prima di mostrare l'errore.
+- I messaggi di errore sono ora in italiano e indicano se il problema riguarda la connessione, un timeout, la sicurezza dell'app o il servizio, includendo il dettaglio dell'errore se non rientra tra i casi noti (invece del generico "Something unexpected happened").
+- Release pubblicata solo per Android (la build iOS esce solo nelle release `v0.x`).
+
 ## [v0.3.2] - 2026-12-23
 - Rimossa la sezione **Obiettivo di oggi** dalla schermata Home: ora la Home mostra solo le opzioni per analizzare o scrivere un pasto (e le eventuali analisi recenti).
 - Tutto il riepilogo giornaliero (calendario settimanale, obiettivo di oggi, acqua e pasti) resta raccolto nella scheda **Diario**.
