@@ -576,16 +576,16 @@ struct GoalsTabView: View {
 
             if creditsExpanded {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Creata da PacostaStichh")
+                    Text("Creata da PacostaStich")
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.onSurface)
                     Text("App open source distribuita con licenza MIT.")
                         .font(NutriTheme.body(13))
                         .foregroundColor(NutriTheme.onSurfaceVariant)
-                    if let url = URL(string: "https://github.com/PacostaStichh") {
+                    if let url = URL(string: "https://github.com/PacostaStich") {
                         Link(destination: url) {
                             HStack(spacing: 6) {
-                                Text("Apri @PacostaStichh su GitHub")
+                                Text("Apri @PacostaStich su GitHub")
                                     .font(NutriTheme.body(13, weight: .semibold))
                                 Image(systemName: "arrow.up.right.square")
                                     .font(.system(size: 13))

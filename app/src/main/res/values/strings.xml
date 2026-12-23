@@ -179,10 +179,10 @@
     <string name="cd_expand_how_it_works">Espandi sezione Come funziona</string>
     <string name="cd_collapse_how_it_works">Comprimi sezione Come funziona</string>
     <string name="credits_section_title">Crediti</string>
-    <string name="credits_owner_label">Creata da PacostaStichh</string>
+    <string name="credits_owner_label">Creata da PacostaStich</string>
     <string name="credits_license_desc">App open source distribuita con licenza MIT.</string>
-    <string name="credits_github_cta">Apri @PacostaStichh su GitHub</string>
-    <string name="credits_github_url" translatable="false">https://github.com/PacostaStichh</string>
+    <string name="credits_github_cta">Apri @PacostaStich su GitHub</string>
+    <string name="credits_github_url" translatable="false">https://github.com/PacostaStich</string>
     <string name="cd_expand_credits">Espandi sezione Crediti</string>
     <string name="cd_collapse_credits">Comprimi sezione Crediti</string>
 

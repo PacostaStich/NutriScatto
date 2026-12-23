@@ -210,7 +210,7 @@
   async function hydrateReleases() {
     try {
       const res = await fetch(
-        "https://api.github.com/repos/PacostaStichh/NutriScatto/releases?per_page=10",
+        "https://api.github.com/repos/PacostaStich/NutriScatto/releases?per_page=10",
         { headers: { Accept: "application/vnd.github+json" } }
       );
       if (!res.ok) return;

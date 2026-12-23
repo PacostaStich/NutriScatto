@@ -11,7 +11,7 @@ App open source per Android e iOS che stima calorie, valori nutrizionali e quali
 
 <div align="center">
   <img src="docs/media/nutriscatto-intro.webp" alt="NutriScatto — Video introduttivo" width="100%" />
-  <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStichh/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps con audio (MP4)</a></em></p>
+  <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStich/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps con audio (MP4)</a></em></p>
 </div>
 
 ## Cosa fa
@@ -28,7 +28,7 @@ App open source per Android e iOS che stima calorie, valori nutrizionali e quali
 
 ## Installazione
 
-Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStichh/NutriScatto/releases).
+Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStich/NutriScatto/releases).
 
 ### Android (7.0+)
 1. Scarica `NutriScatto-vX.Y.Z.apk`.
