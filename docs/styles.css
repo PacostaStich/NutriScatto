@@ -122,6 +122,7 @@
 /* Reset & Base */
 *, *::before, *::after {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
@@ -288,6 +289,10 @@ code {
   background: var(--surface-low);
 }
 
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
 .icon-btn svg {
   width: 18px;
   height: 18px;
@@ -301,29 +306,56 @@ code {
 }
 
 .mobile-drawer {
-  pointer-events: auto;
+  pointer-events: none;
   width: min(1040px, 100%);
-  margin: 10px auto 0;
-  padding: 12px;
-  background: var(--surface-lowest);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
+  margin: 0 auto;
   display: grid;
-  gap: 4px;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-8px);
+  background: var(--surface-lowest);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  transition:
+    grid-template-rows 0.38s var(--ease-out),
+    opacity 0.28s var(--ease-out),
+    transform 0.38s var(--ease-out),
+    margin-top 0.38s var(--ease-out),
+    border-color 0.28s ease,
+    box-shadow 0.32s var(--ease-out);
 }
 
-.mobile-drawer[hidden] {
-  display: none;
+.mobile-drawer.is-open {
+  pointer-events: auto;
+  margin-top: 10px;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  border-color: color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+
+.mobile-drawer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.mobile-drawer-links {
+  padding: 12px;
+  display: grid;
+  gap: 4px;
 }
 
 .mobile-drawer a {
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   font-weight: 500;
+  transition: background-color 0.2s ease;
 }
 
-.mobile-drawer a:hover {
+.mobile-drawer a:hover,
+.mobile-drawer a:active {
   background: var(--surface-low);
 }
 
@@ -341,6 +373,10 @@ code {
   cursor: pointer;
   transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease;
   white-space: nowrap;
+}
+
+.btn:active {
+  transform: scale(0.97);
 }
 
 .btn svg {

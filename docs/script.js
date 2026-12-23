@@ -39,16 +39,23 @@
   const mobileDrawer = document.getElementById("mobile-drawer");
 
   if (mobileMenuBtn && mobileDrawer) {
+    const setMobileMenuOpen = (open) => {
+      mobileMenuBtn.setAttribute("aria-expanded", String(open));
+      mobileDrawer.classList.toggle("is-open", open);
+      mobileDrawer.setAttribute("aria-hidden", String(!open));
+      mobileDrawer.inert = !open;
+    };
+
+    setMobileMenuOpen(false);
+
     mobileMenuBtn.addEventListener("click", () => {
       const expanded = mobileMenuBtn.getAttribute("aria-expanded") === "true";
-      mobileMenuBtn.setAttribute("aria-expanded", String(!expanded));
-      mobileDrawer.hidden = expanded;
+      setMobileMenuOpen(!expanded);
     });
 
     mobileDrawer.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => {
-        mobileMenuBtn.setAttribute("aria-expanded", "false");
-        mobileDrawer.hidden = true;
+        setMobileMenuOpen(false);
       });
     });
   }
