@@ -275,16 +275,11 @@
       }
 
       const rawOffset = baseOffset + deltaX;
-      let rubberBanded = rawOffset;
-      if (rawOffset < minOffset) {
-        rubberBanded = minOffset + (rawOffset - minOffset) * 0.22;
-      } else if (rawOffset > maxOffset) {
-        rubberBanded = maxOffset + (rawOffset - maxOffset) * 0.22;
-      }
+      const clampedOffset = Math.min(maxOffset, Math.max(minOffset, rawOffset));
 
-      setIndicatorTransform(rubberBanded, slotWidth, 1.05, 1.08);
+      setIndicatorTransform(clampedOffset, slotWidth, 1.02, 1.04);
 
-      const centerOffset = rawOffset + slotWidth / 2;
+      const centerOffset = clampedOffset + slotWidth / 2;
       let nextHover = activePlatformIndex;
       platformTabs.forEach((tab, idx) => {
         if (centerOffset >= tab.offsetLeft && centerOffset <= tab.offsetLeft + tab.offsetWidth) {
