@@ -34,6 +34,7 @@ class HomeAndDiaryLayoutTest {
     val composeRule = createComposeRule()
 
     @Test
+    @Config(qualifiers = "w411dp-h1600dp")
     fun homeShowsOnlyCaptureActionsAndDiaryShowsDailyGoal() {
         val todayKey = DateUtils.todayDateKey()
 
@@ -89,9 +90,11 @@ class HomeAndDiaryLayoutTest {
         composeRule.onNodeWithText("Scopri cosa c'è nel tuo piatto o bicchiere").assertDoesNotExist()
         composeRule.onNodeWithText("Obiettivo di oggi").assertDoesNotExist()
 
-        // Switch to Diary tab: daily goal dashboard is shown here
+        // Switch to Diary tab: daily goal dashboard is shown here without duplicate hydration strip
         composeRule.onNodeWithTag("nav_tab_diary").performClick()
         composeRule.onNodeWithText("Obiettivo di oggi").assertIsDisplayed()
+        composeRule.onNodeWithTag("dashboard_hydration_strip").assertDoesNotExist()
+        composeRule.onNodeWithTag("diary_hydration_card").assertIsDisplayed()
     }
 
     @Test

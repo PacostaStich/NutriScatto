@@ -76,7 +76,6 @@ import kotlin.math.roundToInt
 fun DailyGoalDashboardCard(
     goal: DailyGoal,
     totals: DailyTotals,
-    waterGlasses: Int,
     isToday: Boolean,
     onEditGoalClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -278,11 +277,6 @@ fun DailyGoalDashboardCard(
                 )
             }
 
-            HydrationDashboardMiniStrip(
-                waterGlasses = waterGlasses,
-                targetGlasses = goal.waterGlassesTarget
-            )
-
             if (!goal.isCustomized) {
                 Text(
                     text = stringResource(R.string.daily_goal_default_hint),
@@ -340,7 +334,9 @@ private fun MacroGoalMiniBar(
                     .clip(RoundedCornerShape(999.dp)),
                 color = barColor,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {}
             )
         }
     }

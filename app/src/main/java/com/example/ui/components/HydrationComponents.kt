@@ -157,7 +157,9 @@ fun HydrationDashboardMiniStrip(
                     .clip(RoundedCornerShape(999.dp)),
                 color = barColor,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {}
             )
         }
     }
@@ -309,7 +311,9 @@ fun HydrationCounterCard(
                         .clip(RoundedCornerShape(999.dp)),
                     color = accentColor,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round
+                    strokeCap = StrokeCap.Round,
+                    gapSize = 0.dp,
+                    drawStopIndicator = {}
                 )
             }
 

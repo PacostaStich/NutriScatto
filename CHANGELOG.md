@@ -2,6 +2,13 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.6] - 2026-12-23
+- Rimosso il pallino colorato finale e lo stacco vuoto dalle barre di progresso (macro, idratazione ed **Energia stimata**) su Android.
+- Corretta la scritta `kcal` in **Energia stimata** (Android e iOS): ora resta sempre orizzontale accanto al numero anche con 3 o più cifre.
+- Rimossa la mini-scheda **Idratazione** da **Obiettivo di oggi** (Android e iOS), lasciando solo la scheda dedicata subito sotto nel **Diario**.
+- Aggiunto lo scorrimento delle tab sulla barra in basso di Android: tenendo il dito sulla tab attiva puoi scorrere con effetto elastico e vibrazione a ogni tab attraversata; la schermata cambia al rilascio.
+- Release pubblicata solo per Android (la build iOS esce solo nelle release `v0.x`).
+
 ## [v0.3.5] - 2026-12-23
 - Aggiunto il tasto **Copia in oggi** sui pasti dei giorni passati nel **Diario**: copia subito il pasto nel giorno corrente, resta sul giorno aperto e mostra una conferma.
 - Nella modifica manuale dei valori giornalieri in **Obiettivi**, i 4 campi ora sono disposti in griglia 2×2 (`Calorie` + `Proteine`, `Carboidrati` + `Grassi`) così i titoli si leggono per intero.

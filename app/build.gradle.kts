@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.nutriscatto.k7m4px"
     minSdk = 24
     targetSdk = 36
-    versionCode = 17
-    versionName = "0.3.5"
+    versionCode = 18
+    versionName = "0.3.6"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

@@ -668,10 +668,11 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -693,7 +694,9 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                         Text(
                             text = "Energia stimata",
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = stringResource(
@@ -701,7 +704,9 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                                 nutrition.dailyCaloriePercent
                             ),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -715,6 +720,8 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                             fontSize = 38.sp
                         ),
                         color = MaterialTheme.colorScheme.secondary,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.testTag("calories_value_text")
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -724,6 +731,8 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                             fontFamily = MonoFontFamily
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
                 }
@@ -737,7 +746,9 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                     .clip(RoundedCornerShape(999.dp)),
                 color = MaterialTheme.colorScheme.secondary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+                drawStopIndicator = {}
             )
         }
     }

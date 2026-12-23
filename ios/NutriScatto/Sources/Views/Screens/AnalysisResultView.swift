@@ -328,10 +328,13 @@ struct AnalysisResultView: View {
                     Text("\(scaledNutrition.caloriesKcal)")
                         .font(NutriTheme.mono(34, weight: .bold))
                         .foregroundColor(NutriTheme.secondary)
+                        .lineLimit(1)
                     Text("kcal")
                         .font(NutriTheme.mono(15, weight: .medium))
                         .foregroundColor(NutriTheme.onSurfaceVariant)
+                        .lineLimit(1)
                 }
+                .fixedSize(horizontal: true, vertical: false)
             }
 
             GeometryReader { geo in

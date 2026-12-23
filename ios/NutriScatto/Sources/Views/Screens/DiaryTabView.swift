@@ -74,7 +74,6 @@ struct DiaryTabView: View {
                 DailyGoalDashboardCard(
                     goal: dailyGoal,
                     totals: selectedDateTotals,
-                    waterGlasses: waterGlasses,
                     isToday: isToday,
                     selectedDayLabel: dayLabel,
                     onEditGoalClick: onEditGoalClick

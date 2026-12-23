@@ -4,7 +4,6 @@ import UIKit
 struct DailyGoalDashboardCard: View {
     let goal: DailyGoal
     let totals: DailyTotals
-    let waterGlasses: Int
     let isToday: Bool
     var selectedDayLabel: String? = nil
     let onEditGoalClick: () -> Void
@@ -129,11 +128,6 @@ struct DailyGoalDashboardCard: View {
                     accent: NutriTheme.fat
                 )
             }
-
-            HydrationDashboardMiniStrip(
-                waterGlasses: waterGlasses,
-                targetGlasses: goal.waterGlassesTarget
-            )
 
             if !goal.isCustomized {
                 Text("Valori di riferimento standard: personalizzali per stime su misura.")

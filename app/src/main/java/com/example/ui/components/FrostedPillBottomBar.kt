@@ -2,13 +2,17 @@ package com.example.ui.components
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +45,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +62,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -69,6 +82,8 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Total bottom clearance required by scrollable content so items clear the
@@ -171,11 +186,21 @@ fun NutriFrostedPillBottomBar(
     }
 
     val activeCapsuleColor = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.48f else 0.52f)
+    val draggingCapsuleColor = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.64f else 0.68f)
     val activeCapsuleBorderBrush = remember(isDark, colorScheme.primary) {
         Brush.verticalGradient(
             colors = listOf(
                 Color.White.copy(alpha = if (isDark) 0.26f else 0.72f),
                 colorScheme.primary.copy(alpha = 0.22f)
+            )
+        )
+    }
+    val draggingCapsuleBorderBrush = remember(isDark, colorScheme.primary) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isDark) 0.54f else 0.96f),
+                Color.White.copy(alpha = if (isDark) 0.20f else 0.45f),
+                colorScheme.primary.copy(alpha = 0.36f)
             )
         )
     }
@@ -210,105 +235,235 @@ fun NutriFrostedPillBottomBar(
                 )
                 .padding(PillInnerPadding)
         ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("nav_pill_track")
+            ) {
                 val tabs = NutriPillTabs
+                val density = LocalDensity.current
+                val coroutineScope = rememberCoroutineScope()
                 val slotWidth = maxWidth / tabs.size
+                val slotWidthPx = with(density) { slotWidth.toPx() }
+                val maxOffsetPx = slotWidthPx * (tabs.size - 1)
                 val selectedIndex = tabs.indexOfFirst { it.tab == selectedTab }.coerceAtLeast(0)
-                val indicatorOffset by animateDpAsState(
-                    targetValue = slotWidth * selectedIndex,
+                val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+                val currentOnSelectTab by rememberUpdatedState(onSelectTab)
+
+                var isDragging by remember { mutableStateOf(false) }
+                var hoveredIndex by remember { mutableIntStateOf(selectedIndex) }
+                var hasInitializedOffset by remember { mutableStateOf(false) }
+                val indicatorOffsetPx = remember { Animatable(0f) }
+
+                LaunchedEffect(selectedIndex, slotWidthPx) {
+                    if (!isDragging && slotWidthPx > 0f) {
+                        val target = slotWidthPx * selectedIndex
+                        hoveredIndex = selectedIndex
+                        if (!hasInitializedOffset) {
+                            indicatorOffsetPx.snapTo(target)
+                            hasInitializedOffset = true
+                        } else {
+                            indicatorOffsetPx.animateTo(
+                                targetValue = target,
+                                animationSpec = spring(
+                                    dampingRatio = 0.78f,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            )
+                        }
+                    }
+                }
+
+                val capsuleScaleX by animateFloatAsState(
+                    targetValue = if (isDragging) 1.06f else 1f,
                     animationSpec = spring(
-                        dampingRatio = 0.78f,
-                        stiffness = Spring.StiffnessMediumLow
+                        dampingRatio = 0.62f,
+                        stiffness = Spring.StiffnessMedium
                     ),
-                    label = "pill_indicator_offset"
+                    label = "pill_capsule_scale_x"
+                )
+                val capsuleScaleY by animateFloatAsState(
+                    targetValue = if (isDragging) 1.08f else 1f,
+                    animationSpec = spring(
+                        dampingRatio = 0.62f,
+                        stiffness = Spring.StiffnessMedium
+                    ),
+                    label = "pill_capsule_scale_y"
+                )
+                val capsuleFillColor by animateColorAsState(
+                    targetValue = if (isDragging) draggingCapsuleColor else activeCapsuleColor,
+                    animationSpec = tween(durationMillis = 150),
+                    label = "pill_capsule_fill"
                 )
 
-                // Sliding active tab capsule
+                val visualActiveIndex = if (isDragging) hoveredIndex else selectedIndex
+
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
-                        .width(slotWidth)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(activeCapsuleColor)
-                        .border(
-                            width = 0.85.dp,
-                            brush = activeCapsuleBorderBrush,
-                            shape = CircleShape
-                        )
-                )
-
-                Row(
-                    modifier = Modifier
                         .fillMaxSize()
-                        .selectableGroup()
-                ) {
-                    tabs.forEach { spec ->
-                        val isSelected = spec.tab == selectedTab
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val iconScale by animateFloatAsState(
-                            targetValue = if (isSelected) 1.08f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = 0.72f,
-                                stiffness = Spring.StiffnessMedium
-                            ),
-                            label = "pill_icon_scale_${spec.tab.name}"
-                        )
-                        val contentColor by animateColorAsState(
-                            targetValue = if (isSelected) {
-                                colorScheme.onPrimaryContainer
-                            } else {
-                                colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.74f)
-                            },
-                            animationSpec = tween(durationMillis = 200),
-                            label = "pill_content_color_${spec.tab.name}"
-                        )
+                        .pointerInput(slotWidthPx, tabs.size) {
+                            if (slotWidthPx <= 0f) return@pointerInput
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val downIndex = (down.position.x / slotWidthPx)
+                                    .toInt()
+                                    .coerceIn(0, tabs.lastIndex)
 
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(CircleShape)
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = {
-                                        if (!isSelected) {
-                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                            onSelectTab(spec.tab)
-                                        }
-                                    },
-                                    role = Role.Tab,
-                                    interactionSource = interactionSource,
-                                    indication = null
-                                )
-                                .testTag(spec.testTag),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                // Only start liquid-glass scrubbing when touching the currently active tab
+                                if (downIndex != currentSelectedIndex) return@awaitEachGesture
+
+                                var rawOffset = currentSelectedIndex * slotWidthPx
+                                val dragStart = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                                    change.consume()
+                                    rawOffset += over
+                                } ?: return@awaitEachGesture
+
+                                isDragging = true
+                                hoveredIndex = currentSelectedIndex
+                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+
+                                fun applyOffset(offset: Float) {
+                                    val rubberBanded = when {
+                                        offset < 0f -> offset * 0.22f
+                                        offset > maxOffsetPx -> maxOffsetPx + (offset - maxOffsetPx) * 0.22f
+                                        else -> offset
+                                    }
+                                    coroutineScope.launch {
+                                        indicatorOffsetPx.snapTo(rubberBanded)
+                                    }
+                                    val nextHover = ((offset + slotWidthPx / 2f) / slotWidthPx)
+                                        .toInt()
+                                        .coerceIn(0, tabs.lastIndex)
+                                    if (nextHover != hoveredIndex) {
+                                        hoveredIndex = nextHover
+                                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                    }
+                                }
+
+                                applyOffset(rawOffset)
+
+                                val finishedNormally = horizontalDrag(dragStart.id) { change ->
+                                    val deltaX = change.positionChange().x
+                                    change.consume()
+                                    rawOffset += deltaX
+                                    applyOffset(rawOffset)
+                                }
+
+                                val targetIndex = if (finishedNormally) hoveredIndex else currentSelectedIndex
+                                isDragging = false
+
+                                if (finishedNormally && targetIndex != currentSelectedIndex) {
+                                    currentOnSelectTab(tabs[targetIndex].tab)
+                                }
+
+                                coroutineScope.launch {
+                                    indicatorOffsetPx.animateTo(
+                                        targetValue = targetIndex * slotWidthPx,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.72f,
+                                            stiffness = Spring.StiffnessMediumLow
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                ) {
+                    // Sliding liquid-glass active tab capsule
+                    Box(
+                        modifier = Modifier
+                            .offset { IntOffset(indicatorOffsetPx.value.roundToInt(), 0) }
+                            .width(slotWidth)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                scaleX = capsuleScaleX
+                                scaleY = capsuleScaleY
+                            }
+                            .clip(CircleShape)
+                            .background(capsuleFillColor)
+                            .border(
+                                width = if (isDragging) 1.15.dp else 0.85.dp,
+                                brush = if (isDragging) draggingCapsuleBorderBrush else activeCapsuleBorderBrush,
+                                shape = CircleShape
+                            )
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .selectableGroup()
+                    ) {
+                        tabs.forEachIndexed { index, spec ->
+                            val isSelected = spec.tab == selectedTab
+                            val isVisuallyActive = index == visualActiveIndex
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val iconScale by animateFloatAsState(
+                                targetValue = when {
+                                    isDragging && isVisuallyActive -> 1.14f
+                                    isVisuallyActive -> 1.08f
+                                    else -> 1f
+                                },
+                                animationSpec = spring(
+                                    dampingRatio = 0.72f,
+                                    stiffness = Spring.StiffnessMedium
+                                ),
+                                label = "pill_icon_scale_${spec.tab.name}"
+                            )
+                            val contentColor by animateColorAsState(
+                                targetValue = if (isVisuallyActive) {
+                                    colorScheme.onPrimaryContainer
+                                } else {
+                                    colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.74f)
+                                },
+                                animationSpec = tween(durationMillis = 160),
+                                label = "pill_content_color_${spec.tab.name}"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(CircleShape)
+                                    .selectable(
+                                        selected = isSelected,
+                                        onClick = {
+                                            if (!isSelected) {
+                                                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                                onSelectTab(spec.tab)
+                                            }
+                                        },
+                                        role = Role.Tab,
+                                        interactionSource = interactionSource,
+                                        indication = null
+                                    )
+                                    .testTag(spec.testTag),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = if (isSelected) spec.selectedIcon else spec.unselectedIcon,
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier
-                                        .size(21.dp)
-                                        .graphicsLayer {
-                                            scaleX = iconScale
-                                            scaleY = iconScale
-                                        }
-                                )
-                                Text(
-                                    text = stringResource(spec.labelRes),
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                    ),
-                                    color = contentColor,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isVisuallyActive) spec.selectedIcon else spec.unselectedIcon,
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier
+                                            .size(21.dp)
+                                            .graphicsLayer {
+                                                scaleX = iconScale
+                                                scaleY = iconScale
+                                            }
+                                    )
+                                    Text(
+                                        text = stringResource(spec.labelRes),
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = if (isVisuallyActive) FontWeight.SemiBold else FontWeight.Medium
+                                        ),
+                                        color = contentColor,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

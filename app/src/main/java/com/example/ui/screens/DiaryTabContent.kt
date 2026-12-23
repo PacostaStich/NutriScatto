@@ -201,7 +201,6 @@ fun DiaryTabContent(
                 DailyGoalDashboardCard(
                     goal = dailyGoal,
                     totals = selectedDateTotals,
-                    waterGlasses = waterGlasses,
                     isToday = isToday,
                     onEditGoalClick = onEditGoalClick,
                     selectedDayLabel = dayLabel
