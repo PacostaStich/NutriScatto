@@ -51,7 +51,6 @@
 
       <div class="nav-links" role="list">
         <a href="#funzionalita" role="listitem">Funzionalità</a>
-        <a href="#temi" role="listitem">Chiaro &amp; Scuro</a>
         <a href="#privacy" role="listitem">Privacy</a>
         <a href="#download" role="listitem">Download</a>
       </div>
@@ -92,7 +91,6 @@
 
     <div class="mobile-drawer" id="mobile-drawer" hidden>
       <a href="#funzionalita">Funzionalità</a>
-      <a href="#temi">Chiaro &amp; Scuro</a>
       <a href="#privacy">Privacy &amp; Open Source</a>
       <a href="#download">Scarica Android &amp; iOS</a>
       <a href="https://github.com/PacostaStich/NutriScatto" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -241,7 +239,7 @@
                 Scatta al volo oppure scegli una foto già salvata, senza mai concedere l'accesso a tutto il rullino.
               </p>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Usa il selettore di sistema nativo per scegliere solo la foto che vuoi analizzare.</li>
@@ -270,7 +268,7 @@
                 Non hai fatto la foto? Scrivi semplicemente cosa hai mangiato o bevuto, con quantità rapida o esatta.
               </p>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Scegli tra porzione rapida (<em>Piccola</em>, <em>Media</em>, <em>Grande</em>) oppure precisa in <code>g</code>, <code>ml</code> o porzioni.</li>
@@ -305,7 +303,7 @@
                 <span class="ns ns-e">E</span>
               </div>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Evidenzia subito i <strong>punti di forza</strong> nutrizionali e gli <strong>aspetti a cui fare attenzione</strong>.</li>
@@ -341,7 +339,7 @@
                 Affina la stima con moltiplicatori rapidi (<code>0.5×</code>, <code>1×</code>, <code>1.5×</code>, <code>2×</code>) o valori esatti.
               </p>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Modifica grammi/ml o calorie sia prima di salvare sia toccando un pasto già presente nel diario.</li>
@@ -372,7 +370,7 @@
                 Tutti i tuoi pasti salvati sul telefono giorno per giorno, con stato degli obiettivi e copia rapida.
               </p>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Calendario settimanale Lun–Dom con cambio settimana e spunta al raggiungimento degli obiettivi.</li>
@@ -400,7 +398,7 @@
                 Calcolo automatico Mifflin-St Jeor, contatore bicchieri da 250 ml e notifiche che rispettano la notte.
               </p>
             </button>
-            <div class="feature-details" hidden>
+            <div class="feature-details" aria-hidden="true">
               <div class="feature-details-inner">
                 <ul>
                   <li>Calcola il fabbisogno in base a sesso, età, peso, altezza, attività e obiettivo, oppure imposta manualmente calorie e macro.</li>
@@ -410,168 +408,6 @@
               </div>
             </div>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- CONFRONTO INTERATTIVO CHIARO / SCURO -->
-    <section class="section section-tinted" id="temi">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="section-kicker">Design System · Accessibile WCAG</span>
-          <h2 class="section-title">Warm Organic di giorno. Deep Botanical di notte.</h2>
-          <p class="section-subtitle">
-            Trascina il cursore per confrontare le due anime dell'interfaccia NutriScatto: contrasti studiati per la leggibilità, font editoriali e rispetto della riduzione movimento.
-          </p>
-        </div>
-
-        <div class="compare-shell reveal">
-          <div class="compare-toolbar">
-            <button type="button" class="compare-preset" data-compare-pos="100">Mostra Chiaro</button>
-            <button type="button" class="compare-preset is-active" data-compare-pos="50">Confronta 50 / 50</button>
-            <button type="button" class="compare-preset" data-compare-pos="0">Mostra Scuro</button>
-          </div>
-
-          <div class="compare-stage" id="theme-compare" style="--split: 50%;">
-            <!-- Strato Scuro (sfondo intero) -->
-            <div class="compare-layer compare-dark" aria-hidden="true">
-              <div class="mock-board">
-                <div class="mock-header">
-                  <div>
-                    <span class="mock-badge-mode">Deep Botanical Slate</span>
-                    <div class="mock-meal-title">Salmone grigliato, quinoa e avocado</div>
-                  </div>
-                  <div class="mock-score-pill">
-                    <span class="mock-grade">A</span>
-                    <span class="mock-score-num">88/100</span>
-                  </div>
-                </div>
-
-                <div class="mock-kcal-row">
-                  <div class="mock-kcal-block">
-                    <span class="mock-label">Energia stimata</span>
-                    <div class="mock-kcal-val">540 <span>kcal</span></div>
-                  </div>
-                  <div class="mock-portion-chips">
-                    <span>0.5×</span>
-                    <span class="active">1×</span>
-                    <span>1.5×</span>
-                    <span>2×</span>
-                  </div>
-                </div>
-
-                <div class="mock-macros">
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Proteine</span><strong>38 g</strong></div>
-                    <div class="mock-bar"><span class="fill-protein" style="width: 78%;"></span></div>
-                  </div>
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Carboidrati</span><strong>44 g</strong></div>
-                    <div class="mock-bar"><span class="fill-carbs" style="width: 56%;"></span></div>
-                  </div>
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Grassi</span><strong>21 g</strong></div>
-                    <div class="mock-bar"><span class="fill-fat" style="width: 48%;"></span></div>
-                  </div>
-                </div>
-
-                <div class="mock-footer-grid">
-                  <div class="mock-mini-card mock-positive">
-                    <strong>Punto di forza</strong>
-                    <span>Ricco di Omega-3 e fibre solubili</span>
-                  </div>
-                  <div class="mock-mini-card mock-water">
-                    <strong>Idratazione oggi</strong>
-                    <span>6 / 8 bicchieri · 1,5 L</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Strato Chiaro (clippato a sinistra dello split) -->
-            <div class="compare-layer compare-light" aria-hidden="true">
-              <div class="mock-board">
-                <div class="mock-header">
-                  <div>
-                    <span class="mock-badge-mode">Editorial Mediterraneo</span>
-                    <div class="mock-meal-title">Salmone grigliato, quinoa e avocado</div>
-                  </div>
-                  <div class="mock-score-pill">
-                    <span class="mock-grade">A</span>
-                    <span class="mock-score-num">88/100</span>
-                  </div>
-                </div>
-
-                <div class="mock-kcal-row">
-                  <div class="mock-kcal-block">
-                    <span class="mock-label">Energia stimata</span>
-                    <div class="mock-kcal-val">540 <span>kcal</span></div>
-                  </div>
-                  <div class="mock-portion-chips">
-                    <span>0.5×</span>
-                    <span class="active">1×</span>
-                    <span>1.5×</span>
-                    <span>2×</span>
-                  </div>
-                </div>
-
-                <div class="mock-macros">
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Proteine</span><strong>38 g</strong></div>
-                    <div class="mock-bar"><span class="fill-protein" style="width: 78%;"></span></div>
-                  </div>
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Carboidrati</span><strong>44 g</strong></div>
-                    <div class="mock-bar"><span class="fill-carbs" style="width: 56%;"></span></div>
-                  </div>
-                  <div class="mock-macro">
-                    <div class="mock-macro-head"><span>Grassi</span><strong>21 g</strong></div>
-                    <div class="mock-bar"><span class="fill-fat" style="width: 48%;"></span></div>
-                  </div>
-                </div>
-
-                <div class="mock-footer-grid">
-                  <div class="mock-mini-card mock-positive">
-                    <strong>Punto di forza</strong>
-                    <span>Ricco di Omega-3 e fibre solubili</span>
-                  </div>
-                  <div class="mock-mini-card mock-water">
-                    <strong>Idratazione oggi</strong>
-                    <span>6 / 8 bicchieri · 1,5 L</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Divisore visivo -->
-            <div class="compare-divider" aria-hidden="true">
-              <div class="compare-handle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="8 18 2 12 8 6"></polyline>
-                  <polyline points="16 6 22 12 16 18"></polyline>
-                </svg>
-              </div>
-            </div>
-
-            <!-- Controllo accessibile range trasparente -->
-            <input
-              type="range"
-              id="compare-range"
-              class="compare-range"
-              min="0"
-              max="100"
-              value="50"
-              aria-label="Percentuale di confronto tra tema chiaro e tema scuro"
-            />
-          </div>
-
-          <div class="compare-apply-row">
-            <span>Vuoi provarlo su tutto il sito?</span>
-            <div class="compare-apply-btns">
-              <button type="button" class="pill-btn" data-apply-theme="light">Attiva Chiaro</button>
-              <button type="button" class="pill-btn" data-apply-theme="dark">Attiva Scuro</button>
-            </div>
-          </div>
         </div>
       </div>
     </section>

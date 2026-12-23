@@ -32,15 +32,6 @@
     });
   }
 
-  document.querySelectorAll("[data-apply-theme]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetTheme = btn.getAttribute("data-apply-theme");
-      if (targetTheme === "light" || targetTheme === "dark") {
-        setTheme(targetTheme, true);
-      }
-    });
-  });
-
   /* ------------------------------------------------------------------------
      2. Menu Mobile
      ------------------------------------------------------------------------ */
@@ -111,55 +102,25 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Schede Funzionalità Espandibili
+     4. Schede Funzionalità Espandibili (animazione slide fluida)
      ------------------------------------------------------------------------ */
   document.querySelectorAll("[data-expandable]").forEach((card) => {
     const trigger = card.querySelector(".feature-trigger");
     const details = card.querySelector(".feature-details");
     if (!trigger || !details) return;
 
+    details.setAttribute("aria-hidden", "true");
+
     trigger.addEventListener("click", () => {
-      const isOpen = trigger.getAttribute("aria-expanded") === "true";
-      trigger.setAttribute("aria-expanded", String(!isOpen));
-      card.classList.toggle("is-open", !isOpen);
-      details.hidden = isOpen;
+      const willOpen = trigger.getAttribute("aria-expanded") !== "true";
+      trigger.setAttribute("aria-expanded", String(willOpen));
+      card.classList.toggle("is-open", willOpen);
+      details.setAttribute("aria-hidden", String(!willOpen));
     });
   });
 
   /* ------------------------------------------------------------------------
-     5. Confronto Interattivo Chiaro / Scuro
-     ------------------------------------------------------------------------ */
-  const compareStage = document.getElementById("theme-compare");
-  const compareRange = document.getElementById("compare-range");
-  const comparePresets = document.querySelectorAll("[data-compare-pos]");
-
-  function updateCompare(value) {
-    const clamped = Math.max(0, Math.min(100, Number(value)));
-    if (compareStage) {
-      compareStage.style.setProperty("--split", `${clamped}%`);
-    }
-    if (compareRange && Number(compareRange.value) !== clamped) {
-      compareRange.value = String(clamped);
-    }
-    comparePresets.forEach((btn) => {
-      btn.classList.toggle("is-active", Number(btn.getAttribute("data-compare-pos")) === clamped);
-    });
-  }
-
-  if (compareRange) {
-    compareRange.addEventListener("input", (e) => {
-      updateCompare(e.target.value);
-    });
-  }
-
-  comparePresets.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      updateCompare(btn.getAttribute("data-compare-pos"));
-    });
-  });
-
-  /* ------------------------------------------------------------------------
-     6. Tab Download Android / iOS
+     5. Tab Download Android / iOS
      ------------------------------------------------------------------------ */
   const platformTabs = document.querySelectorAll(".platform-tab");
   const panelAndroid = document.getElementById("panel-android");
