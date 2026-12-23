@@ -1,7 +1,15 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +100,7 @@ import com.example.ui.components.hydrationIntervalLabel
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.rememberReducedMotion
 import com.example.util.HydrationReminderManager
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -119,6 +128,7 @@ fun GoalsTabContent(
 
     val context = LocalContext.current
     val semantic = LocalNutriSemanticColors.current
+    val reducedMotion = rememberReducedMotion()
 
     var caloriesText by remember(currentGoal) { mutableStateOf(currentGoal.caloriesTarget.toString()) }
     var proteinText by remember(currentGoal) { mutableStateOf(currentGoal.proteinTargetGrams.toString()) }
@@ -189,42 +199,11 @@ fun GoalsTabContent(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item(key = "goals_tab_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.goals_tab_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    AnimatedVisibility(visible = showSavedConfirmation) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("goals_saved_banner"),
-                            shape = RoundedCornerShape(16.dp),
-                            color = semantic.positiveSurface
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = semantic.gradeA,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.goals_saved_confirmation),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = semantic.onPositiveSurface
-                                )
-                            }
-                        }
-                    }
-                }
+                Text(
+                    text = stringResource(R.string.goals_tab_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
             }
                 item(key = "guided_calculator") {
                     Surface(
@@ -901,6 +880,45 @@ fun GoalsTabContent(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
+
+        AnimatedVisibility(
+            visible = showSavedConfirmation,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn() + slideInVertically { it / 2 },
+            exit = if (reducedMotion) ExitTransition.None else fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 20.dp, end = 20.dp, bottom = bottomInset + 8.dp)
+                .widthIn(max = 560.dp)
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("goals_saved_banner"),
+                shape = RoundedCornerShape(16.dp),
+                color = semantic.positiveSurface,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = semantic.gradeA,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.goals_saved_confirmation),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = semantic.onPositiveSurface
+                    )
+                }
+            }
+        }
     }
 
     pendingMinorGoalSave?.let { goalToConfirm ->
@@ -1091,8 +1109,10 @@ private fun MinorWeightLossWarningDialog(
 @Composable
 private fun HowItWorksSection() {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reducedMotion) snap() else spring(),
         label = "how_it_works_chevron"
     )
 
@@ -1221,8 +1241,10 @@ private fun StepGuideRow(
 @Composable
 private fun CreditsSection() {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val reducedMotion = rememberReducedMotion()
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reducedMotion) snap() else spring(),
         label = "credits_chevron"
     )
     val uriHandler = LocalUriHandler.current

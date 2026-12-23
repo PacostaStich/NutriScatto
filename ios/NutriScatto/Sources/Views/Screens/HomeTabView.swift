@@ -80,8 +80,10 @@ struct HomeTabView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(NutriTheme.onSecondaryContainer)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Chiudi")
         }
         .padding(.leading, 16)
         .padding(.vertical, 10)
@@ -198,7 +200,8 @@ struct HomeTabView: View {
                 Text(label)
                     .font(NutriTheme.body(15, weight: .semibold))
                     .foregroundColor(NutriTheme.onSurface)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
             .padding(16)
@@ -240,54 +243,60 @@ private struct RecentScanCard: View {
     let onDelete: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            if let photo = scan.photo {
-                Image(uiImage: photo)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            } else {
-                CategoryPlaceholderBadge(
-                    category: scan.category,
-                    size: 64,
-                    cornerRadius: 16
-                )
+        HStack(spacing: 8) {
+            Button(action: onTap) {
+                HStack(spacing: 14) {
+                    if let photo = scan.photo {
+                        Image(uiImage: photo)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 64, height: 64)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    } else {
+                        CategoryPlaceholderBadge(
+                            category: scan.category,
+                            size: 64,
+                            cornerRadius: 16
+                        )
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(scan.foodName)
+                            .font(NutriTheme.body(16, weight: .semibold))
+                            .foregroundColor(NutriTheme.onSurface)
+                            .lineLimit(2)
+                        Text("\(scan.nutrition.caloriesKcal) kcal")
+                            .font(NutriTheme.mono(13, weight: .bold))
+                            .foregroundColor(NutriTheme.secondary)
+                            .lineLimit(1)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Text(scan.nutriGrade.letter)
+                        .font(NutriTheme.mono(14, weight: .bold))
+                        .foregroundColor(NutriTheme.onGradeColor(scan.nutriGrade))
+                        .minimumScaleFactor(0.7)
+                        .frame(width: 36, height: 36)
+                        .background(NutriTheme.gradeColor(scan.nutriGrade))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .contentShape(Rectangle())
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(scan.foodName)
-                    .font(NutriTheme.body(16, weight: .semibold))
-                    .foregroundColor(NutriTheme.onSurface)
-                    .lineLimit(1)
-                Text("\(scan.nutrition.caloriesKcal) kcal")
-                    .font(NutriTheme.mono(13, weight: .bold))
-                    .foregroundColor(NutriTheme.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 4)
-
-            Text(scan.nutriGrade.letter)
-                .font(NutriTheme.mono(14, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 36, height: 36)
-                .background(NutriTheme.gradeColor(scan.nutriGrade))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .buttonStyle(.plain)
 
             Button(action: onDelete) {
                 Image(systemName: "trash")
                     .font(.system(size: 16))
                     .foregroundColor(NutriTheme.onSurfaceVariant)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Rimuovi dalla cronologia")
         }
         .padding(.leading, 12)
         .padding(.vertical, 12)
-        .padding(.trailing, 8)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onTap)
+        .padding(.trailing, 6)
         .nutriCard(cornerRadius: 22)
     }
 }

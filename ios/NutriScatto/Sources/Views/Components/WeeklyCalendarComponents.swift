@@ -55,7 +55,8 @@ struct WeeklyCalendarCard: View {
                         Image(systemName: "chevron.left")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(NutriTheme.onSurface)
-                            .frame(width: 36, height: 36)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("Settimana precedente")
 
@@ -63,7 +64,8 @@ struct WeeklyCalendarCard: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(state.canGoNextWeek ? NutriTheme.onSurface : NutriTheme.onSurfaceVariant.opacity(0.35))
-                            .frame(width: 36, height: 36)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .disabled(!state.canGoNextWeek)
                     .accessibilityLabel("Settimana successiva")
@@ -90,6 +92,23 @@ private struct WeeklyDayCell: View {
     let day: WeeklyDayState
     let onTap: () -> Void
 
+    private var accessibilityDescription: String {
+        let weekday = DateUtils.shortItalianWeekdayLabel(day.dayIndexFromMonday)
+        let dateText = DateUtils.formatShortItalianDate(day.dateKey)
+        let pct = Int((day.progressFraction * 100.0).rounded())
+        let statusText: String
+        switch day.status {
+        case .completed: statusText = "obiettivo completato"
+        case .exceeded: statusText = "obiettivo superato"
+        case .inProgress: statusText = "in corso, \(pct)%"
+        case .partial: statusText = "parziale, \(pct)%"
+        case .noData: statusText = "nessun dato"
+        case .future: statusText = "giorno futuro"
+        }
+        let waterText = day.hydrationGoalMet ? ", obiettivo acqua raggiunto" : ""
+        return "\(weekday) \(dateText), \(statusText)\(waterText)"
+    }
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 6) {
@@ -97,10 +116,13 @@ private struct WeeklyDayCell: View {
                     .font(NutriTheme.body(10, weight: .medium))
                     .foregroundColor((day.isToday || day.isSelected) ? NutriTheme.primary : NutriTheme.onSurfaceVariant)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
 
                 Text("\(day.dayOfMonth)")
                     .font(NutriTheme.mono(13, weight: .bold))
                     .foregroundColor(day.isSelected ? NutriTheme.onPrimaryContainer : NutriTheme.onSurface)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
 
                 DayStatusIndicator(status: day.status, progressFraction: day.progressFraction)
 
@@ -123,6 +145,9 @@ private struct WeeklyDayCell: View {
         }
         .buttonStyle(.plain)
         .disabled(!day.isClickable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityDescription)
+        .accessibilityAddTraits(day.isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -137,7 +162,7 @@ private struct DayStatusIndicator: View {
                 Circle().fill(NutriTheme.gradeA)
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(NutriTheme.onGradeA)
             case .exceeded:
                 Circle()
                     .fill(NutriTheme.errorContainer)

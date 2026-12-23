@@ -193,7 +193,7 @@ struct RootView: View {
                 onCopyDiaryEntryToToday: viewModel.copyDiaryEntryToToday
             )
             .tabItem {
-                Label("Diario", systemImage: "calendar")
+                Label("Diario", systemImage: viewModel.selectedTab == .diary ? "calendar.circle.fill" : "calendar.circle")
             }
             .tag(NutriTab.diary)
 
@@ -202,7 +202,12 @@ struct RootView: View {
                 onSaveGoal: viewModel.saveDailyGoal
             )
             .tabItem {
-                Label("Obiettivi", systemImage: "slider.horizontal.3")
+                Label(
+                    "Obiettivi",
+                    systemImage: viewModel.selectedTab == .goals
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle"
+                )
             }
             .tag(NutriTab.goals)
         }

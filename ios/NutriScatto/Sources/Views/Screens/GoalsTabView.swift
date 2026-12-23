@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct GoalsTabView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let currentGoal: DailyGoal
     let onSaveGoal: (DailyGoal) -> Void
 
@@ -96,8 +98,8 @@ struct GoalsTabView: View {
                             .font(NutriTheme.body(16, weight: .semibold))
                     }
                     .foregroundColor(NutriTheme.onPrimary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, minHeight: 54)
                     .background(NutriTheme.primary)
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
@@ -225,8 +227,8 @@ struct GoalsTabView: View {
                         .font(NutriTheme.body(14, weight: .semibold))
                 }
                 .foregroundColor(NutriTheme.onPrimaryContainer)
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 50)
                 .background(NutriTheme.primaryContainer)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
@@ -336,6 +338,7 @@ struct GoalsTabView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .disabled(waterGlassesTarget <= NutriConstants.minWaterGlassesTarget)
+                    .accessibilityLabel("Diminuisci obiettivo bicchieri")
 
                     Spacer()
 
@@ -363,6 +366,7 @@ struct GoalsTabView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .disabled(waterGlassesTarget >= NutriConstants.maxWaterGlassesTarget)
+                    .accessibilityLabel("Aumenta obiettivo bicchieri")
                 }
             }
             .padding(14)
@@ -435,7 +439,7 @@ struct GoalsTabView: View {
     private var aiConfigurationCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) { aiConfigExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { aiConfigExpanded.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "key.fill")
@@ -504,8 +508,8 @@ struct GoalsTabView: View {
                         Text(aiConfigSaved ? "Salvato! Riavvia per applicare il Debug Token" : "Salva configurazione IA")
                             .font(NutriTheme.body(13, weight: .semibold))
                             .foregroundColor(NutriTheme.onPrimaryContainer)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(NutriTheme.primaryContainer)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
@@ -520,7 +524,7 @@ struct GoalsTabView: View {
     private var howItWorksCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) { howItWorksExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { howItWorksExpanded.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "questionmark.circle")
@@ -553,7 +557,7 @@ struct GoalsTabView: View {
     private var creditsCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) { creditsExpanded.toggle() }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { creditsExpanded.toggle() }
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "person.circle")
@@ -643,6 +647,7 @@ struct GoalsTabView: View {
                 .font(NutriTheme.body(11, weight: .medium))
                 .foregroundColor(NutriTheme.onSurfaceVariant)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
             TextField("", text: text)
                 .keyboardType(decimal ? .decimalPad : .numberPad)
                 .font(NutriTheme.mono(15, weight: .semibold))
@@ -733,10 +738,10 @@ struct GoalsTabView: View {
 
     private func commitGoalSave(_ goal: DailyGoal) {
         onSaveGoal(goal)
-        withAnimation { showSavedConfirmation = true }
+        withAnimation(reduceMotion ? nil : .default) { showSavedConfirmation = true }
         Task {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
-            withAnimation { showSavedConfirmation = false }
+            withAnimation(reduceMotion ? nil : .default) { showSavedConfirmation = false }
         }
     }
 

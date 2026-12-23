@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 struct HealthScoreGauge: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let score: Int
     let grade: NutriGrade
     @State private var revealed = false
@@ -31,12 +33,14 @@ struct HealthScoreGauge: View {
                     style: StrokeStyle(lineWidth: 12, lineCap: .round)
                 )
                 .rotationEffect(.degrees(140))
-                .animation(.spring(response: 0.75, dampingFraction: 0.72), value: revealed)
+                .animation(reduceMotion ? nil : .spring(response: 0.75, dampingFraction: 0.72), value: revealed)
 
             VStack(spacing: 1) {
                 Text("\(score)")
                     .font(NutriTheme.mono(32, weight: .bold))
                     .foregroundColor(activeColor)
+                    .minimumScaleFactor(0.75)
+                    .lineLimit(1)
                 Text("/ 100")
                     .font(NutriTheme.mono(11, weight: .medium))
                     .foregroundColor(NutriTheme.onSurfaceVariant)
@@ -45,8 +49,12 @@ struct HealthScoreGauge: View {
         .frame(width: 126, height: 126)
         .onAppear { revealed = true }
         .onChange(of: score) { _ in
-            revealed = false
-            withAnimation { revealed = true }
+            if reduceMotion {
+                revealed = true
+            } else {
+                revealed = false
+                withAnimation { revealed = true }
+            }
         }
     }
 }
@@ -64,7 +72,8 @@ struct NutriGradeStrip: View {
                         .fill(isActive ? color : color.opacity(0.22))
                     Text(grade.letter)
                         .font(NutriTheme.mono(isActive ? 16 : 13, weight: isActive ? .bold : .semibold))
-                        .foregroundColor(isActive ? .white : color)
+                        .foregroundColor(isActive ? NutriTheme.onGradeColor(grade) : color)
+                        .minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: isActive ? 44 : 32)
@@ -179,6 +188,8 @@ private struct MacroStatTile: View {
 }
 
 struct ScanningPhotoPreview: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let image: UIImage
     @State private var sweepProgress: CGFloat = 0.08
     @State private var glowAlpha: Double = 0.6
@@ -218,11 +229,16 @@ struct ScanningPhotoPreview: View {
         .aspectRatio(4.0 / 3.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) {
-                sweepProgress = 0.92
-            }
-            withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: true)) {
-                glowAlpha = 0.95
+            if reduceMotion {
+                sweepProgress = 0.5
+                glowAlpha = 0.75
+            } else {
+                withAnimation(.easeInOut(duration: 1.9).repeatForever(autoreverses: true)) {
+                    sweepProgress = 0.92
+                }
+                withAnimation(.linear(duration: 1.1).repeatForever(autoreverses: true)) {
+                    glowAlpha = 0.95
+                }
             }
         }
     }
@@ -264,6 +280,8 @@ struct CategoryPlaceholderBadge: View {
 }
 
 struct AnalyzingTextMealPreview: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let textInput: TextMealInput
     @State private var ringOpacity: Double = 0.08
 
@@ -325,8 +343,12 @@ struct AnalyzingTextMealPreview: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                ringOpacity = 0.22
+            if reduceMotion {
+                ringOpacity = 0.14
+            } else {
+                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+                    ringOpacity = 0.22
+                }
             }
         }
     }

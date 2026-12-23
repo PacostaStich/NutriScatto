@@ -2,6 +2,16 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.4.0] - 2026-12-23
+- Migliorata la leggibilità di badge Nutri-Score, pulsante `+` dell'acqua, spunta del calendario e valori `kcal` in tema chiaro e scuro (Android e iOS).
+- Aggiunto il supporto alla dimensione testo di sistema (Dynamic Type) su iOS e adattati i pulsanti e le schede principali per evitare testi tagliati.
+- Ingrandite le aree di tocco su frecce del calendario, pulsanti elimina e **Copia in oggi** (Android e iOS) e chiusura del banner in Home su iOS.
+- Le schede delle **Analisi recenti** su iOS ora si comportano come pulsanti nativi; aggiunte etichette per screen reader su controlli solo-icona e giorni del calendario (con stato e acqua raggiunta).
+- Le animazioni rispettano ora l'impostazione di riduzione movimento di sistema su Android e iOS.
+- I messaggi di conferma **pasto copiato** e **obiettivi salvati** su Android restano visibili in basso sopra la barra di navigazione anche se hai scorso la pagina.
+- Uniformate le icone delle tab **Diario** e **Obiettivi** su iOS tra stato attivo e inattivo.
+- Build iOS `.ipa` inclusa (comprende anche i miglioramenti grafici e funzionali introdotti da `v0.3.1` a `v0.3.6`).
+
 ## [v0.3.6] - 2026-12-23
 - Rimosso il pallino colorato finale e lo stacco vuoto dalle barre di progresso (macro, idratazione ed **Energia stimata**) su Android.
 - Corretta la scritta `kcal` in **Energia stimata** (Android e iOS): ora resta sempre orizzontale accanto al numero anche con 3 o più cifre.

@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.screens.NutriTab
 import com.example.ui.theme.NutriScattoTheme
+import com.example.ui.theme.rememberReducedMotion
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -138,18 +140,19 @@ fun NutriFrostedPillBottomBar(
     val colorScheme = MaterialTheme.colorScheme
     val isDark = colorScheme.background.luminance() < 0.5f
     val view = LocalView.current
+    val reducedMotion = rememberReducedMotion()
 
-    val glassStyle = remember(isDark, colorScheme.surfaceContainerLowest, colorScheme.surfaceContainerLow) {
+    val glassStyle = remember(isDark, colorScheme.surfaceContainerLowest, colorScheme.surfaceContainerLow, colorScheme.background) {
         if (isDark) {
             HazeStyle(
                 backgroundColor = colorScheme.surfaceContainerLow,
                 blurRadius = 18.dp,
                 noiseFactor = 0.04f,
                 tints = listOf(
-                    HazeTint(Color(0xFF171E1A).copy(alpha = 0.28f)),
+                    HazeTint(colorScheme.surfaceContainerLow.copy(alpha = 0.28f)),
                     HazeTint(Color.White.copy(alpha = 0.06f))
                 ),
-                fallbackTint = HazeTint(Color(0xFF171E1A).copy(alpha = 0.72f))
+                fallbackTint = HazeTint(colorScheme.surfaceContainerLow.copy(alpha = 0.72f))
             )
         } else {
             HazeStyle(
@@ -157,10 +160,10 @@ fun NutriFrostedPillBottomBar(
                 blurRadius = 18.dp,
                 noiseFactor = 0.04f,
                 tints = listOf(
-                    HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.26f)),
+                    HazeTint(colorScheme.background.copy(alpha = 0.26f)),
                     HazeTint(Color.White.copy(alpha = 0.12f))
                 ),
-                fallbackTint = HazeTint(Color(0xFFFAF8F4).copy(alpha = 0.74f))
+                fallbackTint = HazeTint(colorScheme.background.copy(alpha = 0.74f))
             )
         }
     }
@@ -255,11 +258,11 @@ fun NutriFrostedPillBottomBar(
                 var hasInitializedOffset by remember { mutableStateOf(false) }
                 val indicatorOffsetPx = remember { Animatable(0f) }
 
-                LaunchedEffect(selectedIndex, slotWidthPx) {
+                LaunchedEffect(selectedIndex, slotWidthPx, reducedMotion) {
                     if (!isDragging && slotWidthPx > 0f) {
                         val target = slotWidthPx * selectedIndex
                         hoveredIndex = selectedIndex
-                        if (!hasInitializedOffset) {
+                        if (!hasInitializedOffset || reducedMotion) {
                             indicatorOffsetPx.snapTo(target)
                             hasInitializedOffset = true
                         } else {
@@ -276,23 +279,31 @@ fun NutriFrostedPillBottomBar(
 
                 val capsuleScaleX by animateFloatAsState(
                     targetValue = if (isDragging) 1.06f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.62f,
-                        stiffness = Spring.StiffnessMedium
-                    ),
+                    animationSpec = if (reducedMotion) {
+                        snap()
+                    } else {
+                        spring(
+                            dampingRatio = 0.62f,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    },
                     label = "pill_capsule_scale_x"
                 )
                 val capsuleScaleY by animateFloatAsState(
                     targetValue = if (isDragging) 1.08f else 1f,
-                    animationSpec = spring(
-                        dampingRatio = 0.62f,
-                        stiffness = Spring.StiffnessMedium
-                    ),
+                    animationSpec = if (reducedMotion) {
+                        snap()
+                    } else {
+                        spring(
+                            dampingRatio = 0.62f,
+                            stiffness = Spring.StiffnessMedium
+                        )
+                    },
                     label = "pill_capsule_scale_y"
                 )
                 val capsuleFillColor by animateColorAsState(
                     targetValue = if (isDragging) draggingCapsuleColor else activeCapsuleColor,
-                    animationSpec = tween(durationMillis = 150),
+                    animationSpec = if (reducedMotion) snap() else tween(durationMillis = 150),
                     label = "pill_capsule_fill"
                 )
 
@@ -357,13 +368,17 @@ fun NutriFrostedPillBottomBar(
                                 }
 
                                 coroutineScope.launch {
-                                    indicatorOffsetPx.animateTo(
-                                        targetValue = targetIndex * slotWidthPx,
-                                        animationSpec = spring(
-                                            dampingRatio = 0.72f,
-                                            stiffness = Spring.StiffnessMediumLow
+                                    if (reducedMotion) {
+                                        indicatorOffsetPx.snapTo(targetIndex * slotWidthPx)
+                                    } else {
+                                        indicatorOffsetPx.animateTo(
+                                            targetValue = targetIndex * slotWidthPx,
+                                            animationSpec = spring(
+                                                dampingRatio = 0.72f,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
                         }
@@ -402,10 +417,14 @@ fun NutriFrostedPillBottomBar(
                                     isVisuallyActive -> 1.08f
                                     else -> 1f
                                 },
-                                animationSpec = spring(
-                                    dampingRatio = 0.72f,
-                                    stiffness = Spring.StiffnessMedium
-                                ),
+                                animationSpec = if (reducedMotion) {
+                                    snap()
+                                } else {
+                                    spring(
+                                        dampingRatio = 0.72f,
+                                        stiffness = Spring.StiffnessMedium
+                                    )
+                                },
                                 label = "pill_icon_scale_${spec.tab.name}"
                             )
                             val contentColor by animateColorAsState(
@@ -414,7 +433,7 @@ fun NutriFrostedPillBottomBar(
                                 } else {
                                     colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.74f)
                                 },
-                                animationSpec = tween(durationMillis = 160),
+                                animationSpec = if (reducedMotion) snap() else tween(durationMillis = 160),
                                 label = "pill_content_color_${spec.tab.name}"
                             )
 

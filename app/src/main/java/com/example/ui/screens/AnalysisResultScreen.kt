@@ -692,7 +692,7 @@ private fun CaloriesSummaryCard(nutrition: NutritionValues) {
                     }
                     Column {
                         Text(
-                            text = "Energia stimata",
+                            text = stringResource(R.string.estimated_energy_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

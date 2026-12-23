@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -68,6 +69,7 @@ import com.example.model.NutriGrade
 import com.example.model.TextMealInput
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.rememberReducedMotion
 import kotlin.math.roundToInt
 
 @Composable
@@ -83,20 +85,37 @@ fun gradeColor(grade: NutriGrade): Color {
 }
 
 @Composable
+fun onGradeColor(grade: NutriGrade): Color {
+    val semantic = LocalNutriSemanticColors.current
+    return when (grade) {
+        NutriGrade.A -> semantic.onGradeA
+        NutriGrade.B -> semantic.onGradeB
+        NutriGrade.C -> semantic.onGradeC
+        NutriGrade.D -> semantic.onGradeD
+        NutriGrade.E -> semantic.onGradeE
+    }
+}
+
+@Composable
 fun HealthScoreGauge(
     score: Int,
     grade: NutriGrade,
     modifier: Modifier = Modifier
 ) {
-    var revealed by remember(score) { mutableStateOf(false) }
-    LaunchedEffect(score) { revealed = true }
+    val reducedMotion = rememberReducedMotion()
+    var revealed by remember(score) { mutableStateOf(reducedMotion) }
+    LaunchedEffect(score, reducedMotion) { revealed = true }
 
     val animatedFraction by animateFloatAsState(
         targetValue = if (revealed) (score.coerceIn(0, 100) / 100f) else 0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        },
         label = "health_score_arc"
     )
 
@@ -190,7 +209,7 @@ fun NutriGradeStrip(
                                 fontWeight = FontWeight.SemiBold
                             )
                         },
-                        color = if (isActive) Color.White else color
+                        color = if (isActive) onGradeColor(grade) else color
                     )
                 }
             }
@@ -348,25 +367,35 @@ fun ScanningPhotoPreview(
     modifier: Modifier = Modifier
 ) {
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
-    val infiniteTransition = rememberInfiniteTransition(label = "scan_sweep")
-    val sweepProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scan_line_y"
-    )
-    val glowAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.55f,
-        targetValue = 0.95f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scan_glow"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val sweepProgress: Float
+    val glowAlpha: Float
+    if (reducedMotion) {
+        sweepProgress = 0.5f
+        glowAlpha = 0.75f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "scan_sweep")
+        val animatedSweep by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scan_line_y"
+        )
+        val animatedGlow by infiniteTransition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 0.95f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1100, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scan_glow"
+        )
+        sweepProgress = animatedSweep
+        glowAlpha = animatedGlow
+    }
     val accentColor = MaterialTheme.colorScheme.primary
     val secondaryAccent = MaterialTheme.colorScheme.primaryContainer
 
@@ -447,16 +476,23 @@ fun AnalyzingTextMealPreview(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalNutriSemanticColors.current
-    val infiniteTransition = rememberInfiniteTransition(label = "text_meal_pulse")
-    val ringAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.08f,
-        targetValue = 0.22f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "text_meal_ring_alpha"
-    )
+    val reducedMotion = rememberReducedMotion()
+    val ringAlpha: Float
+    if (reducedMotion) {
+        ringAlpha = 0.14f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "text_meal_pulse")
+        val animatedRingAlpha by infiniteTransition.animateFloat(
+            initialValue = 0.08f,
+            targetValue = 0.22f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "text_meal_ring_alpha"
+        )
+        ringAlpha = animatedRingAlpha
+    }
 
     Box(
         modifier = modifier

@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HydrationDashboardMiniStrip: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let waterGlasses: Int
     let targetGlasses: Int
 
@@ -37,7 +39,7 @@ struct HydrationDashboardMiniStrip: View {
                     Capsule()
                         .fill(barColor)
                         .frame(width: geo.size.width * ratio)
-                        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: ratio)
+                        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: ratio)
                 }
             }
             .frame(height: 6)
@@ -50,6 +52,8 @@ struct HydrationDashboardMiniStrip: View {
 }
 
 struct HydrationCounterCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let glassesCount: Int
     let targetGlasses: Int
     let reminderEnabled: Bool
@@ -61,6 +65,7 @@ struct HydrationCounterCard: View {
     private var safeTarget: Int { max(1, targetGlasses) }
     private var goalReached: Bool { glassesCount >= safeTarget }
     private var accentColor: Color { goalReached ? NutriTheme.gradeA : NutriTheme.water }
+    private var onAccentColor: Color { goalReached ? NutriTheme.onGradeA : NutriTheme.onWater }
     private var accentSurface: Color { goalReached ? NutriTheme.positiveSurface : NutriTheme.waterSurface }
     private var onAccentSurface: Color { goalReached ? NutriTheme.onPositiveSurface : NutriTheme.onWaterSurface }
     private var ratio: Double { min(1.0, max(0.0, Double(glassesCount) / Double(safeTarget))) }
@@ -108,7 +113,7 @@ struct HydrationCounterCard: View {
                         Capsule()
                             .fill(filled ? accentColor : NutriTheme.surfaceContainerHighest)
                             .frame(height: 10)
-                            .animation(.easeInOut(duration: 0.2), value: glassesCount)
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: glassesCount)
                     }
                 }
             } else {
@@ -118,7 +123,7 @@ struct HydrationCounterCard: View {
                         Capsule()
                             .fill(accentColor)
                             .frame(width: geo.size.width * ratio)
-                            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: ratio)
+                            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: ratio)
                     }
                 }
                 .frame(height: 10)
@@ -163,7 +168,7 @@ struct HydrationCounterCard: View {
                 Button(action: onIncrement) {
                     Image(systemName: "plus")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(glassesCount < NutriConstants.maxDailyWaterGlasses ? .white : NutriTheme.onSurfaceVariant.opacity(0.4))
+                        .foregroundColor(glassesCount < NutriConstants.maxDailyWaterGlasses ? onAccentColor : NutriTheme.onSurfaceVariant.opacity(0.4))
                         .frame(width: 48, height: 48)
                         .background(glassesCount < NutriConstants.maxDailyWaterGlasses ? accentColor : NutriTheme.surfaceContainerLow)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))

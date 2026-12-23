@@ -8,7 +8,7 @@ val OnForestPrimary = Color(0xFFFFFFFF)
 val SagePrimaryContainer = Color(0xFFD6EDE1)
 val OnSagePrimaryContainer = Color(0xFF0A2A1E)
 
-val TerracottaSecondary = Color(0xFFC85D28)
+val TerracottaSecondary = Color(0xFFB34D1C)
 val OnTerracottaSecondary = Color(0xFFFFFFFF)
 val ApricotSecondaryContainer = Color(0xFFFFE2D3)
 val OnApricotSecondaryContainer = Color(0xFF3E1603)
@@ -74,6 +74,24 @@ val GradeCAmber = Color(0xFFD99B16)
 val GradeDOrange = Color(0xFFE06D22)
 val GradeERed = Color(0xFFC93B2B)
 
+val OnGradeALight = Color(0xFFFFFFFF)
+val OnGradeBLight = Color(0xFF112206)
+val OnGradeCLight = Color(0xFF241700)
+val OnGradeDLight = Color(0xFF240E02)
+val OnGradeELight = Color(0xFFFFFFFF)
+
+val GradeAGreenDark = Color(0xFF4CC682)
+val GradeBLimeDark = Color(0xFF8FD15E)
+val GradeCAmberDark = Color(0xFFF2BE42)
+val GradeDOrangeDark = Color(0xFFF39353)
+val GradeERedDark = Color(0xFFEF6C5E)
+
+val OnGradeADark = Color(0xFF052816)
+val OnGradeBDark = Color(0xFF132605)
+val OnGradeCDark = Color(0xFF261A00)
+val OnGradeDDark = Color(0xFF291203)
+val OnGradeEDark = Color(0xFF2A0906)
+
 // Semantic Macro Palette
 val ProteinTealLight = Color(0xFF1B7A6E)
 val CarbsAmberLight = Color(0xFFD47E1E)
@@ -85,10 +103,12 @@ val FatRoseDark = Color(0xFFF28B82)
 
 // Semantic Hydration Palette
 val WaterBlueLight = Color(0xFF1A73A7)
+val OnWaterLight = Color(0xFFFFFFFF)
 val WaterSurfaceLight = Color(0xFFE3F2FA)
 val OnWaterSurfaceLight = Color(0xFF0A334E)
 
 val WaterBlueDark = Color(0xFF68C3F5)
+val OnWaterDark = Color(0xFF042436)
 val WaterSurfaceDark = Color(0xFF122C3C)
 val OnWaterSurfaceDark = Color(0xFFC5E8FA)
 

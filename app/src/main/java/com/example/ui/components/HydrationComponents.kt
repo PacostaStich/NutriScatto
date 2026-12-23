@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,6 +51,7 @@ import com.example.model.MAX_DAILY_WATER_GLASSES
 import com.example.model.WATER_GLASS_ML
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.rememberReducedMotion
 import java.util.Locale
 
 fun formatWaterLitersItalian(glasses: Int): String {
@@ -77,13 +79,18 @@ fun HydrationDashboardMiniStrip(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalNutriSemanticColors.current
+    val reducedMotion = rememberReducedMotion()
     val safeTarget = targetGlasses.coerceAtLeast(1)
     val animatedRatio by animateFloatAsState(
         targetValue = (waterGlasses.toFloat() / safeTarget.toFloat()).coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
         label = "dashboard_water_progress"
     )
     val reached = waterGlasses >= safeTarget
@@ -177,19 +184,25 @@ fun HydrationCounterCard(
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalNutriSemanticColors.current
+    val reducedMotion = rememberReducedMotion()
     val safeTarget = targetGlasses.coerceAtLeast(1)
     val goalReached = glassesCount >= safeTarget
     val accentColor = if (goalReached) semantic.gradeA else semantic.water
+    val onAccentColor = if (goalReached) semantic.onGradeA else semantic.onWater
     val accentSurface = if (goalReached) semantic.positiveSurface else semantic.waterSurface
     val onAccentSurface = if (goalReached) semantic.onPositiveSurface else semantic.onWaterSurface
     val reminderBadgeCd = stringResource(R.string.cd_hydration_reminder_badge)
 
     val animatedProgress by animateFloatAsState(
         targetValue = (glassesCount.toFloat() / safeTarget.toFloat()).coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
         label = "diary_water_bar"
     )
 
@@ -291,6 +304,7 @@ fun HydrationCounterCard(
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             },
+                            animationSpec = if (reducedMotion) snap() else spring(),
                             label = "water_segment_$index"
                         )
                         Box(
@@ -417,7 +431,7 @@ fun HydrationCounterCard(
                         MaterialTheme.colorScheme.surfaceContainerLow
                     },
                     contentColor = if (glassesCount < MAX_DAILY_WATER_GLASSES) {
-                        Color.White
+                        onAccentColor
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                     }

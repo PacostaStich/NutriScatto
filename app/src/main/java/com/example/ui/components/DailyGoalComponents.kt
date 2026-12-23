@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -69,6 +70,7 @@ import com.example.model.GoalAlertLevel
 import com.example.model.GoalImpactAssessment
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.rememberReducedMotion
 import com.example.util.ImageUtils
 import kotlin.math.roundToInt
 
@@ -82,14 +84,19 @@ fun DailyGoalDashboardCard(
     selectedDayLabel: String? = null
 ) {
     val semantic = LocalNutriSemanticColors.current
+    val reducedMotion = rememberReducedMotion()
     val targetKcal = goal.caloriesTarget.coerceAtLeast(1)
     val rawRatio = totals.caloriesKcal.toFloat() / targetKcal.toFloat()
     val animatedProgress by animateFloatAsState(
         targetValue = rawRatio.coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = if (reducedMotion) {
+            snap()
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        },
         label = "daily_kcal_ring"
     )
 
@@ -588,6 +595,7 @@ fun FoodLogEntryCard(
     }
     val imageBitmap = remember(thumbBitmap) { thumbBitmap?.asImageBitmap() }
     val badgeColor = gradeColor(entry.nutriGrade)
+    val onBadgeColor = onGradeColor(entry.nutriGrade)
 
     Surface(
         onClick = onEdit,
@@ -657,7 +665,7 @@ fun FoodLogEntryCard(
                                 fontFamily = MonoFontFamily,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = Color.White
+                            color = onBadgeColor
                         )
                     }
                 }
@@ -665,7 +673,7 @@ fun FoodLogEntryCard(
                 IconButton(
                     onClick = onDelete,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(48.dp)
                         .testTag("delete_diary_entry_${entry.id}")
                 ) {
                     Icon(
@@ -697,7 +705,7 @@ fun FoodLogEntryCard(
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                         ),
                         modifier = Modifier
-                            .heightIn(min = 36.dp)
+                            .heightIn(min = 44.dp)
                             .testTag("copy_diary_entry_${entry.id}")
                     ) {
                         Icon(

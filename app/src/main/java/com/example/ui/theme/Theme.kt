@@ -1,5 +1,6 @@
 package com.example.ui.theme
 
+import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -9,8 +10,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -20,10 +23,16 @@ data class NutriSemanticColors(
     val gradeC: Color,
     val gradeD: Color,
     val gradeE: Color,
+    val onGradeA: Color,
+    val onGradeB: Color,
+    val onGradeC: Color,
+    val onGradeD: Color,
+    val onGradeE: Color,
     val protein: Color,
     val carbs: Color,
     val fat: Color,
     val water: Color,
+    val onWater: Color,
     val waterSurface: Color,
     val onWaterSurface: Color,
     val positiveSurface: Color,
@@ -44,10 +53,16 @@ private val LightSemanticColors = NutriSemanticColors(
     gradeC = GradeCAmber,
     gradeD = GradeDOrange,
     gradeE = GradeERed,
+    onGradeA = OnGradeALight,
+    onGradeB = OnGradeBLight,
+    onGradeC = OnGradeCLight,
+    onGradeD = OnGradeDLight,
+    onGradeE = OnGradeELight,
     protein = ProteinTealLight,
     carbs = CarbsAmberLight,
     fat = FatRoseLight,
     water = WaterBlueLight,
+    onWater = OnWaterLight,
     waterSurface = WaterSurfaceLight,
     onWaterSurface = OnWaterSurfaceLight,
     positiveSurface = Color(0xFFE3F2EA),
@@ -63,15 +78,21 @@ private val LightSemanticColors = NutriSemanticColors(
 )
 
 private val DarkSemanticColors = NutriSemanticColors(
-    gradeA = Color(0xFF4CC682),
-    gradeB = Color(0xFF8FD15E),
-    gradeC = Color(0xFFF2BE42),
-    gradeD = Color(0xFFF39353),
-    gradeE = Color(0xFFEF6C5E),
+    gradeA = GradeAGreenDark,
+    gradeB = GradeBLimeDark,
+    gradeC = GradeCAmberDark,
+    gradeD = GradeDOrangeDark,
+    gradeE = GradeERedDark,
+    onGradeA = OnGradeADark,
+    onGradeB = OnGradeBDark,
+    onGradeC = OnGradeCDark,
+    onGradeD = OnGradeDDark,
+    onGradeE = OnGradeEDark,
     protein = ProteinTealDark,
     carbs = CarbsAmberDark,
     fat = FatRoseDark,
     water = WaterBlueDark,
+    onWater = OnWaterDark,
     waterSurface = WaterSurfaceDark,
     onWaterSurface = OnWaterSurfaceDark,
     positiveSurface = Color(0xFF143525),
@@ -159,6 +180,20 @@ val NutriScattoShapes = Shapes(
     large = RoundedCornerShape(28.dp),
     extraLarge = RoundedCornerShape(32.dp)
 )
+
+@Composable
+fun rememberReducedMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
+}
 
 @Composable
 fun NutriScattoTheme(

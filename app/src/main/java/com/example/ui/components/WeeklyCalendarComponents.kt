@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +51,7 @@ import com.example.model.WeeklyDayState
 import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 import com.example.util.DateUtils
+import kotlin.math.roundToInt
 
 @Composable
 fun WeeklyCalendarCard(
@@ -134,7 +137,7 @@ fun WeeklyCalendarCard(
                             IconButton(
                                 onClick = onPrevWeekClick,
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(48.dp)
                                     .testTag("weekly_prev_week_button")
                             ) {
                                 Icon(
@@ -147,7 +150,7 @@ fun WeeklyCalendarCard(
                                 onClick = onNextWeekClick,
                                 enabled = state.canGoNextWeek,
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(48.dp)
                                     .testTag("weekly_next_week_button")
                             ) {
                                 Icon(
@@ -199,6 +202,22 @@ private fun WeeklyDayCell(
     }
 
     val contentAlpha = if (day.status == DailyGoalStatus.FUTURE) 0.42f else 1f
+    val progressPercent = (day.progressFraction * 100f).roundToInt().coerceIn(0, 100)
+    val statusDescription = when (day.status) {
+        DailyGoalStatus.COMPLETED -> stringResource(R.string.weekly_status_completed)
+        DailyGoalStatus.EXCEEDED -> stringResource(R.string.weekly_status_exceeded)
+        DailyGoalStatus.IN_PROGRESS -> stringResource(R.string.weekly_status_in_progress, progressPercent)
+        DailyGoalStatus.PARTIAL -> stringResource(R.string.weekly_status_partial, progressPercent)
+        DailyGoalStatus.NO_DATA -> stringResource(R.string.weekly_status_no_data)
+        DailyGoalStatus.FUTURE -> stringResource(R.string.weekly_status_future)
+    }
+    val dateDescription = DateUtils.formatShortItalianDate(day.dateKey)
+    val waterDescription = if (day.hydrationGoalMet) {
+        ", ${stringResource(R.string.weekly_status_water_met)}"
+    } else {
+        ""
+    }
+    val cellContentDescription = "$weekdayLabel $dateDescription, $statusDescription$waterDescription"
 
     Box(
         modifier = modifier
@@ -211,6 +230,9 @@ private fun WeeklyDayCell(
                     Modifier
                 }
             )
+            .semantics(mergeDescendants = true) {
+                contentDescription = cellContentDescription
+            }
             .clickable(enabled = day.isClickable, onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 2.dp)
             .testTag("weekly_day_${day.dateKey}"),
@@ -291,8 +313,8 @@ private fun DayStatusIndicator(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.weekly_legend_completed),
-                        tint = Color.White,
+                        contentDescription = null,
+                        tint = semantic.onGradeA,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -309,7 +331,7 @@ private fun DayStatusIndicator(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PriorityHigh,
-                        contentDescription = stringResource(R.string.weekly_legend_exceeded),
+                        contentDescription = null,
                         tint = errorColor,
                         modifier = Modifier.size(15.dp)
                     )

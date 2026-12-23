@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct DiaryTabView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let dailyGoal: DailyGoal
     let weeklyCalendarState: WeeklyCalendarState
     let selectedDateKey: String
@@ -55,7 +57,7 @@ struct DiaryTabView: View {
                         Text("Copiato in oggi: \(copiedMealName)")
                             .font(NutriTheme.body(14, weight: .semibold))
                             .foregroundColor(NutriTheme.onPositiveSurface)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -107,6 +109,8 @@ struct DiaryTabView: View {
                                 .font(.system(size: 14, weight: .semibold))
                             Text("Scrivi pasto")
                                 .font(NutriTheme.body(13, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         }
                         .foregroundColor(NutriTheme.onPrimaryContainer)
                         .padding(.horizontal, 14)
@@ -157,14 +161,14 @@ struct DiaryTabView: View {
 
     private func showCopiedConfirmation(for foodName: String) {
         copyFeedbackTask?.cancel()
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .default) {
             copiedMealName = foodName
         }
         copyFeedbackTask = Task {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
             guard !Task.isCancelled else { return }
             await MainActor.run {
-                withAnimation {
+                withAnimation(reduceMotion ? nil : .default) {
                     copiedMealName = nil
                 }
             }

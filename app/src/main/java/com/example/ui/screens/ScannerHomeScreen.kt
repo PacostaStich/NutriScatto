@@ -73,6 +73,7 @@ import com.example.ui.components.CategoryPlaceholderBadge
 import com.example.ui.components.NUTRI_FLOATING_PILL_CLEARANCE
 import com.example.ui.components.NutriFrostedPillBottomBar
 import com.example.ui.components.gradeColor
+import com.example.ui.components.onGradeColor
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.MonoFontFamily
 import dev.chrisbanes.haze.HazeState
@@ -612,6 +613,7 @@ private fun RecentScanCard(
 ) {
     val thumbBitmap = remember(scan.id) { scan.photo?.asImageBitmap() }
     val badgeColor = gradeColor(scan.nutriGrade)
+    val onBadgeColor = onGradeColor(scan.nutriGrade)
 
     Surface(
         modifier = Modifier
@@ -681,7 +683,7 @@ private fun RecentScanCard(
                             fontFamily = MonoFontFamily,
                             fontWeight = FontWeight.Bold
                         ),
-                        color = Color.White
+                        color = onBadgeColor
                     )
                 }
             }

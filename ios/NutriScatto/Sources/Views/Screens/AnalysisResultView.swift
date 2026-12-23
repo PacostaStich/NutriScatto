@@ -121,7 +121,8 @@ struct AnalysisResultView: View {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundColor(NutriTheme.onBackground)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Indietro")
 
@@ -201,7 +202,7 @@ struct AnalysisResultView: View {
             }
             .padding(20)
         }
-        .frame(height: 220)
+        .frame(minHeight: 220)
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
@@ -329,6 +330,7 @@ struct AnalysisResultView: View {
                         .font(NutriTheme.mono(34, weight: .bold))
                         .foregroundColor(NutriTheme.secondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     Text("kcal")
                         .font(NutriTheme.mono(15, weight: .medium))
                         .foregroundColor(NutriTheme.onSurfaceVariant)
@@ -600,11 +602,12 @@ struct AnalysisResultView: View {
                             Image(systemName: "xmark")
                             Text(isLogged ? "Rimuovi" : "Lascia fuori")
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.primary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
+                        .padding(.horizontal, 8)
+                        .frame(maxWidth: .infinity, minHeight: 52)
                         .overlay(
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .stroke(NutriTheme.outline, lineWidth: 1)
@@ -621,8 +624,8 @@ struct AnalysisResultView: View {
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.onPrimary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, minHeight: 52)
                         .background(NutriTheme.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
@@ -636,11 +639,12 @@ struct AnalysisResultView: View {
                             Image(systemName: "camera.fill")
                             Text("Scatta")
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.onPrimary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                         .background(NutriTheme.primary)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
@@ -650,11 +654,12 @@ struct AnalysisResultView: View {
                             Image(systemName: "photo.on.rectangle.angled")
                             Text("Galleria")
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.onPrimaryContainer)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                         .background(NutriTheme.primaryContainer)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
@@ -664,11 +669,12 @@ struct AnalysisResultView: View {
                             Image(systemName: "square.and.pencil")
                             Text("Scrivi")
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
                         .font(NutriTheme.body(14, weight: .semibold))
                         .foregroundColor(NutriTheme.primary)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: 50)
                         .overlay(
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .stroke(NutriTheme.outline, lineWidth: 1)

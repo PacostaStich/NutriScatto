@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +61,7 @@ import com.example.ui.components.HydrationCounterCard
 import com.example.ui.components.WeeklyCalendarCard
 import com.example.ui.components.verticalScrollEdgeFade
 import com.example.ui.theme.LocalNutriSemanticColors
+import com.example.ui.theme.rememberReducedMotion
 import com.example.util.DateUtils
 import kotlinx.coroutines.delay
 
@@ -81,6 +88,7 @@ fun DiaryTabContent(
     onCopyDiaryEntryToToday: (FoodLogEntry) -> Unit
 ) {
     val semantic = LocalNutriSemanticColors.current
+    val reducedMotion = rememberReducedMotion()
     val isToday = DateUtils.isToday(selectedDateKey)
     val dayLabel = when {
         isToday -> stringResource(R.string.day_today)
@@ -125,64 +133,26 @@ fun DiaryTabContent(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item(key = "diary_tab_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.diary_tab_title),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Text(
-                            text = stringResource(R.string.diary_tab_title),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onBackground
+                            text = dayLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                         )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
-                        ) {
-                            Text(
-                                text = dayLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                            )
-                        }
-                    }
-
-                    AnimatedVisibility(visible = copiedMealName != null) {
-                        val mealName = copiedMealName.orEmpty()
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("diary_copied_banner"),
-                            shape = RoundedCornerShape(16.dp),
-                            color = semantic.positiveSurface
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = semantic.gradeA,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.diary_copied_to_today_confirmation,
-                                        mealName
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = semantic.onPositiveSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -293,6 +263,51 @@ fun DiaryTabContent(
 
             item(key = "bottom_spacer") {
                 Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
+
+        AnimatedVisibility(
+            visible = copiedMealName != null,
+            enter = if (reducedMotion) EnterTransition.None else fadeIn() + slideInVertically { it / 2 },
+            exit = if (reducedMotion) ExitTransition.None else fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 20.dp, end = 20.dp, bottom = bottomInset + 8.dp)
+                .widthIn(max = 560.dp)
+        ) {
+            val mealName = copiedMealName.orEmpty()
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("diary_copied_banner"),
+                shape = RoundedCornerShape(16.dp),
+                color = semantic.positiveSurface,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = semantic.gradeA,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.diary_copied_to_today_confirmation,
+                            mealName
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = semantic.onPositiveSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

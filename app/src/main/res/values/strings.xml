@@ -54,6 +54,7 @@
     <string name="custom_serving_label">Porzione: %1$s</string>
     <string name="estimated_serving">Porzione stimata: %1$s</string>
     <string name="calories_unit">kcal</string>
+    <string name="estimated_energy_title">Energia stimata</string>
     <string name="daily_value_label">%1$d%% fabbisogno giornaliero</string>
     <string name="health_score_title">Indice di Salubrità</string>
     <string name="health_score_out_of">/ 100</string>
@@ -234,6 +235,13 @@
     <string name="weekly_legend_partial">Parziale</string>
     <string name="weekly_legend_exceeded">Oltre target</string>
     <string name="weekly_legend_water">Acqua ok</string>
+    <string name="weekly_status_completed">obiettivo completato</string>
+    <string name="weekly_status_exceeded">obiettivo superato</string>
+    <string name="weekly_status_in_progress">in corso, %1$d%%</string>
+    <string name="weekly_status_partial">parziale, %1$d%%</string>
+    <string name="weekly_status_no_data">nessun dato</string>
+    <string name="weekly_status_future">giorno futuro</string>
+    <string name="weekly_status_water_met">obiettivo acqua raggiunto</string>
     <string name="cd_prev_week">Settimana precedente</string>
     <string name="cd_next_week">Settimana successiva</string>
 

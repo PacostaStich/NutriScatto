@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 struct DailyGoalDashboardCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     let goal: DailyGoal
     let totals: DailyTotals
     let isToday: Bool
@@ -78,7 +80,7 @@ struct DailyGoalDashboardCard: View {
                         .trim(from: 0, to: clampedProgress)
                         .stroke(ringColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .animation(.spring(response: 0.55, dampingFraction: 0.85), value: clampedProgress)
+                        .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.85), value: clampedProgress)
                     VStack(spacing: 0) {
                         Text("\(Int((rawRatio * 100.0).rounded()))%")
                             .font(NutriTheme.mono(19, weight: .bold))
@@ -356,7 +358,8 @@ struct FoodLogEntryCard: View {
 
                         Text(entry.nutriGrade.letter)
                             .font(NutriTheme.mono(14, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(NutriTheme.onGradeColor(entry.nutriGrade))
+                            .minimumScaleFactor(0.7)
                             .frame(width: 34, height: 34)
                             .background(badgeColor)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -369,7 +372,8 @@ struct FoodLogEntryCard: View {
                     Image(systemName: "trash")
                         .font(.system(size: 15))
                         .foregroundColor(NutriTheme.onSurfaceVariant)
-                        .frame(width: 34, height: 36)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Rimuovi dal diario")
             }
@@ -393,9 +397,11 @@ struct FoodLogEntryCard: View {
                         }
                         .foregroundColor(NutriTheme.onPrimaryContainer)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 44)
                         .background(NutriTheme.primaryContainer)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
