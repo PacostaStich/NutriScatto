@@ -1,0 +1,72 @@
+name: Segnala un bug
+description: Segnala un errore o un comportamento imprevisto su Android o iOS
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per aver segnalato il problema! Non inserire dati sensibili, token o chiavi API nella segnalazione.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Piattaforma
+      options:
+        - Android
+        - iOS
+        - Entrambe
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: Versione di NutriScatto
+      placeholder: es. v0.4.0
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo e versione OS
+      placeholder: es. Pixel 8 (Android 15) oppure iPhone 14 (iOS 18)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Cosa succede
+      description: Descrivi brevemente il problema riscontrato.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Come riprodurlo
+      description: Elenca i passaggi per far ricomparire il bug.
+      placeholder: |
+        1. Apri la tab...
+        2. Tocca...
+        3. Si verifica...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento atteso
+      description: Cosa ti aspettavi che succedesse?
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot o dettagli aggiuntivi
+      description: Trascina qui eventuali screenshot o il testo esatto del messaggio di errore.
+    validations:
+      required: false

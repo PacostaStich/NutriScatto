@@ -1,0 +1,39 @@
+name: Richiesta funzionalità
+description: Suggerisci una nuova funzione o un miglioramento per NutriScatto
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Piattaforma interessata
+      options:
+        - Entrambe (Android e iOS)
+        - Solo Android
+        - Solo iOS
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Quale bisogno o problema risolve?
+      description: Spiega brevemente cosa ti manca o cosa vorresti migliorare nell'app.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Come ti immagini la soluzione
+      description: Descrivi come vorresti che funzionasse.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Note o riferimenti aggiuntivi
+      description: Screenshot, esempi o dettagli utili (opzionale).
+    validations:
+      required: false

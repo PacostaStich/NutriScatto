@@ -42,7 +42,7 @@ Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStich
 1. Scarica `NutriScatto-vX.Y.Z.ipa` (non firmato) dall'ultima release `v0.x`.
 2. Installalo su iPhone o iPad tramite **AltStore**, **SideStore**, **Sideloadly** o **TrollStore**.
 
-Con un Apple ID gratuito App Attest non è attivo sulle build sideload: se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA** nell'app e inserisci un *App Check Debug Token* oppure una tua *Gemini API Key* (salvata nel Keychain iOS).
+Con un Apple ID gratuito DeviceCheck non è attivo sulle build sideload: se Firebase App Check è forzato sul progetto, apri **Obiettivi → Configurazione IA** nell'app e inserisci un *App Check Debug Token* oppure una tua *Gemini API Key* (salvata nel Keychain iOS).
 
 ## Come è fatta
 
@@ -56,7 +56,7 @@ Con un Apple ID gratuito App Attest non è attivo sulle build sideload: se Fireb
 ### Android
 1. Apri il progetto con **Android Studio** (con AGP 9.x e JDK 11+).
 2. Crea un progetto Firebase con **Firebase AI Logic** e **Firebase App Check** attivi, poi metti il tuo `google-services.json` in `app/google-services.json`.
-   - Per le build di release, imposta anche `recaptcha_site_key` in `res/values/`.
+   - Per le build di release, sostituisci anche `recaptcha_site_key` in `app/src/main/res/values/firebase_applet_config.xml` con la tua chiave.
 3. Compila l'APK di debug:
    ```bash
    ./gradlew :app:assembleDebug
