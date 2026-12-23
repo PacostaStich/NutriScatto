@@ -4,7 +4,7 @@ App open source per Android e iOS che stima calorie, valori nutrizionali e quali
 
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2016%2B-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
+[![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2016%2B-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/swiftui/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
