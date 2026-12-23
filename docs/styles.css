@@ -986,6 +986,13 @@ code {
   border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
 }
 
+.release-box .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+
 .release-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1149,6 +1156,9 @@ code {
 
   .release-box .btn {
     width: 100%;
+    padding: 13px 18px;
+    font-size: 0.94rem;
+    overflow-wrap: anywhere;
   }
 }
 

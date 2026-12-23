@@ -201,7 +201,8 @@
         }
         if (btnEl && apk) {
           btnEl.href = apk.browser_download_url;
-          btnEl.textContent = `Scarica ${apk.name}`;
+          btnEl.textContent = "Scarica APK per Android";
+          btnEl.setAttribute("aria-label", `Scarica ${apk.name}`);
         }
       }
 
@@ -222,7 +223,8 @@
         }
         if (btnEl && ipa) {
           btnEl.href = ipa.browser_download_url;
-          btnEl.textContent = `Scarica ${ipa.name}`;
+          btnEl.textContent = "Scarica IPA per iOS";
+          btnEl.setAttribute("aria-label", `Scarica ${ipa.name}`);
         }
       }
     } catch (_) {
