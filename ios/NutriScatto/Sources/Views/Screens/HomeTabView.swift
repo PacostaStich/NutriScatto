@@ -1,15 +1,11 @@
 import SwiftUI
 
 struct HomeTabView: View {
-    let dailyGoal: DailyGoal
-    let todayTotals: DailyTotals
-    let todayWaterGlasses: Int
     let recentScans: [FoodAnalysisResult]
     let bannerMessage: String?
     let onTakePhotoClick: () -> Void
     let onPickGalleryClick: () -> Void
     let onWriteMealClick: () -> Void
-    let onEditGoalClick: () -> Void
     let onOpenRecentScan: (FoodAnalysisResult) -> Void
     let onRemoveRecentScan: (String) -> Void
     let onDismissBanner: () -> Void
@@ -24,14 +20,6 @@ struct HomeTabView: View {
                 }
 
                 heroScannerCard
-
-                DailyGoalDashboardCard(
-                    goal: dailyGoal,
-                    totals: todayTotals,
-                    waterGlasses: todayWaterGlasses,
-                    isToday: true,
-                    onEditGoalClick: onEditGoalClick
-                )
 
                 if !recentScans.isEmpty {
                     HStack {

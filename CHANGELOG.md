@@ -2,6 +2,11 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.2] - 2026-12-23
+- Rimossa la sezione **Obiettivo di oggi** dalla schermata Home: ora la Home mostra solo le opzioni per analizzare o scrivere un pasto (e le eventuali analisi recenti).
+- Tutto il riepilogo giornaliero (calendario settimanale, obiettivo di oggi, acqua e pasti) resta raccolto nella scheda **Diario**.
+- Release pubblicata solo per Android (la build iOS esce solo nelle release `v0.x`).
+
 ## [v0.3.1] - 2026-12-22
 - Aggiunto un avvertimento nella schermata Obiettivi quando un utente sotto i 18 anni sceglie **Perdere peso**.
 - Al salvataggio viene mostrata una conferma dedicata con possibilità di passare direttamente a **Mantenere** (aggiornando i valori consigliati) oppure proseguire comunque.

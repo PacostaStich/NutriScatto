@@ -74,7 +74,6 @@ import com.example.model.FoodAnalysisResult
 import com.example.model.FoodLogEntry
 import com.example.model.WeeklyCalendarState
 import com.example.ui.components.CategoryPlaceholderBadge
-import com.example.ui.components.DailyGoalDashboardCard
 import com.example.ui.components.NUTRI_FLOATING_PILL_CLEARANCE
 import com.example.ui.components.NutriFrostedPillBottomBar
 import com.example.ui.components.gradeColor
@@ -95,8 +94,6 @@ fun ScannerHomeScreen(
     selectedTab: NutriTab,
     onSelectTab: (NutriTab) -> Unit,
     dailyGoal: DailyGoal,
-    todayTotals: DailyTotals,
-    todayWaterGlasses: Int,
     weeklyCalendarState: WeeklyCalendarState,
     selectedDateKey: String,
     selectedDateTotals: DailyTotals,
@@ -149,9 +146,6 @@ fun ScannerHomeScreen(
                     when (tab) {
                         NutriTab.HOME -> {
                             HomeTabContent(
-                                dailyGoal = dailyGoal,
-                                todayTotals = todayTotals,
-                                todayWaterGlasses = todayWaterGlasses,
                                 recentScans = recentScans,
                                 bannerMessage = bannerMessage,
                                 topInset = topInset,
@@ -159,7 +153,6 @@ fun ScannerHomeScreen(
                                 onTakePhotoClick = onTakePhotoClick,
                                 onPickGalleryClick = onPickGalleryClick,
                                 onWriteMealClick = onWriteMealClick,
-                                onEditGoalClick = { onSelectTab(NutriTab.GOALS) },
                                 onOpenRecentScan = onOpenRecentScan,
                                 onRemoveRecentScan = onRemoveRecentScan,
                                 onDismissBanner = onDismissBanner
@@ -213,9 +206,6 @@ fun ScannerHomeScreen(
 
 @Composable
 private fun HomeTabContent(
-    dailyGoal: DailyGoal,
-    todayTotals: DailyTotals,
-    todayWaterGlasses: Int,
     recentScans: List<FoodAnalysisResult>,
     bannerMessage: String?,
     topInset: Dp,
@@ -223,7 +213,6 @@ private fun HomeTabContent(
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
     onWriteMealClick: () -> Unit,
-    onEditGoalClick: () -> Unit,
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
     onDismissBanner: () -> Unit
@@ -274,16 +263,6 @@ private fun HomeTabContent(
                     onTakePhotoClick = onTakePhotoClick,
                     onPickGalleryClick = onPickGalleryClick,
                     onWriteMealClick = onWriteMealClick
-                )
-            }
-
-            item(key = "daily_goal_dashboard") {
-                DailyGoalDashboardCard(
-                    goal = dailyGoal,
-                    totals = todayTotals,
-                    waterGlasses = todayWaterGlasses,
-                    isToday = true,
-                    onEditGoalClick = onEditGoalClick
                 )
             }
 

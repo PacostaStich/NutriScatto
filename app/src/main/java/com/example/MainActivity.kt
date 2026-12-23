@@ -78,10 +78,8 @@ private fun NutriScattoApp() {
     val selectedDateTotals by viewModel.selectedDateTotals.collectAsStateWithLifecycle()
     val selectedDateWaterGlasses by viewModel.selectedDateWaterGlasses.collectAsStateWithLifecycle()
     val diaryEntries by viewModel.selectedDateEntries.collectAsStateWithLifecycle()
-    val todayTotals by viewModel.todayTotals.collectAsStateWithLifecycle()
     val analysisTargetDateKey by viewModel.analysisTargetDateKey.collectAsStateWithLifecycle()
     val analysisTargetTotals by viewModel.analysisTargetTotals.collectAsStateWithLifecycle()
-    val todayWaterGlasses by viewModel.todayWaterGlasses.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
 
@@ -217,8 +215,6 @@ private fun NutriScattoApp() {
                 selectedTab = selectedTab,
                 onSelectTab = { selectedTab = it },
                 dailyGoal = dailyGoal,
-                todayTotals = todayTotals,
-                todayWaterGlasses = todayWaterGlasses,
                 weeklyCalendarState = weeklyCalendarState,
                 selectedDateKey = selectedDateKey,
                 selectedDateTotals = selectedDateTotals,

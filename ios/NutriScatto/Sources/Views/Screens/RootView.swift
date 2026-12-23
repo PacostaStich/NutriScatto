@@ -159,15 +159,11 @@ struct RootView: View {
     private var mainTabScaffold: some View {
         TabView(selection: $viewModel.selectedTab) {
             HomeTabView(
-                dailyGoal: viewModel.dailyGoal,
-                todayTotals: viewModel.todayTotals,
-                todayWaterGlasses: viewModel.todayWaterGlasses,
                 recentScans: viewModel.recentScans,
                 bannerMessage: viewModel.bannerMessage,
                 onTakePhotoClick: requestCamera,
                 onPickGalleryClick: { showGalleryPicker = true },
                 onWriteMealClick: { openTextMealSheet(draft: nil, targetDateKey: nil) },
-                onEditGoalClick: { viewModel.selectedTab = .goals },
                 onOpenRecentScan: viewModel.openRecentScan,
                 onRemoveRecentScan: viewModel.removeRecentScan,
                 onDismissBanner: viewModel.dismissBanner
