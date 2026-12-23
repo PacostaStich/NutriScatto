@@ -38,11 +38,11 @@
     })();
   </script>
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#contenuto">Vai al contenuto principale</a>
 
   <!-- Navbar flottante stile pillola -->
-  <header class="site-header" id="top">
+  <header class="site-header">
     <nav class="nav-pill" aria-label="Navigazione principale">
       <a class="brand" href="#top" aria-label="NutriScatto Home">
         <img class="brand-icon" src="media/app-icon.png" alt="" width="30" height="30" />
@@ -472,10 +472,11 @@
               </p>
             </div>
 
-            <div class="platform-tabs" role="tablist" aria-label="Scegli piattaforma">
+            <div class="platform-tabs" id="platform-tabs" role="tablist" aria-label="Scegli piattaforma">
+              <span class="platform-tab-indicator" id="platform-tab-indicator" aria-hidden="true"></span>
               <button
                 type="button"
-                class="platform-tab is-active"
+                class="platform-tab is-active is-visual-active"
                 role="tab"
                 id="tab-android"
                 aria-selected="true"

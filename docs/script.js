@@ -33,6 +33,22 @@
   }
 
   /* ------------------------------------------------------------------------
+     1b. Scroll preciso in cima pagina cliccando sul logo (#top)
+     ------------------------------------------------------------------------ */
+  document.querySelectorAll('a[href="#top"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? "auto" : "smooth"
+      });
+      if (window.location.hash === "#top") {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    });
+  });
+
+  /* ------------------------------------------------------------------------
      2. Menu Mobile
      ------------------------------------------------------------------------ */
   const mobileMenuBtn = document.getElementById("mobile-menu-btn");
@@ -127,31 +143,202 @@
   });
 
   /* ------------------------------------------------------------------------
-     5. Tab Download Android / iOS
+     5. Tab Download Android / iOS (sliding pill + drag stile Android)
      ------------------------------------------------------------------------ */
-  const platformTabs = document.querySelectorAll(".platform-tab");
+  const platformTabsContainer = document.getElementById("platform-tabs");
+  const platformIndicator = document.getElementById("platform-tab-indicator");
+  const platformTabs = Array.from(document.querySelectorAll(".platform-tab"));
   const panelAndroid = document.getElementById("panel-android");
   const panelIos = document.getElementById("panel-ios");
 
-  function selectPlatform(platform) {
-    platformTabs.forEach((tab) => {
-      const active = tab.getAttribute("data-platform") === platform;
+  let activePlatformIndex = 0;
+  let suppressClickAfterDrag = false;
+
+  function setIndicatorTransform(xPx, widthPx, scaleX = 1, scaleY = 1) {
+    if (!platformIndicator) return;
+    platformIndicator.style.setProperty("--indicator-x", `${xPx}px`);
+    platformIndicator.style.setProperty("--indicator-w", `${widthPx}px`);
+    platformIndicator.style.setProperty("--indicator-sx", String(scaleX));
+    platformIndicator.style.setProperty("--indicator-sy", String(scaleY));
+  }
+
+  function updateVisualActiveTab(index) {
+    platformTabs.forEach((tab, idx) => {
+      tab.classList.toggle("is-visual-active", idx === index);
+    });
+  }
+
+  function syncIndicatorToIndex(index, instant = false) {
+    const targetTab = platformTabs[index];
+    if (!targetTab || !platformTabsContainer || !platformIndicator) return;
+    if (instant) {
+      platformTabsContainer.classList.add("is-init");
+    }
+    setIndicatorTransform(targetTab.offsetLeft, targetTab.offsetWidth, 1, 1);
+    if (instant) {
+      // Forza reflow prima di riattivare le transizioni
+      void platformIndicator.offsetWidth;
+      platformTabsContainer.classList.remove("is-init");
+    }
+  }
+
+  function animatePanelIn(panel, direction) {
+    if (!panel || prefersReducedMotion || !direction) return;
+    panel.classList.remove("is-slide-from-right", "is-slide-from-left");
+    void panel.offsetWidth;
+    panel.classList.add(direction > 0 ? "is-slide-from-right" : "is-slide-from-left");
+  }
+
+  function selectPlatform(platform, { animate = true } = {}) {
+    const nextIndex = platformTabs.findIndex((t) => t.getAttribute("data-platform") === platform);
+    if (nextIndex === -1) return;
+
+    const direction = nextIndex - activePlatformIndex;
+    activePlatformIndex = nextIndex;
+
+    platformTabs.forEach((tab, idx) => {
+      const active = idx === nextIndex;
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-selected", String(active));
     });
-    if (panelAndroid) panelAndroid.hidden = platform !== "android";
-    if (panelIos) panelIos.hidden = platform !== "ios";
+    updateVisualActiveTab(nextIndex);
+    syncIndicatorToIndex(nextIndex, !animate || prefersReducedMotion);
+
+    const nextPanel = platform === "ios" ? panelIos : panelAndroid;
+    const prevPanel = platform === "ios" ? panelAndroid : panelIos;
+
+    if (prevPanel) {
+      prevPanel.hidden = true;
+      prevPanel.classList.remove("is-slide-from-right", "is-slide-from-left");
+    }
+    if (nextPanel) {
+      nextPanel.hidden = false;
+      if (animate && direction !== 0) {
+        animatePanelIn(nextPanel, direction);
+      }
+    }
   }
 
   platformTabs.forEach((tab) => {
     tab.addEventListener("click", () => {
-      selectPlatform(tab.getAttribute("data-platform"));
+      if (suppressClickAfterDrag) {
+        suppressClickAfterDrag = false;
+        return;
+      }
+      selectPlatform(tab.getAttribute("data-platform"), { animate: true });
     });
   });
 
-  // Pre-seleziona iOS su iPhone/iPad
-  if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
-    selectPlatform("ios");
+  // Drag / scrubbing orizzontale sulla capsula attiva (come FrostedPillBottomBar Android)
+  if (platformTabsContainer && platformIndicator && platformTabs.length >= 2) {
+    let pointerId = null;
+    let startX = 0;
+    let baseOffset = 0;
+    let slotWidth = 0;
+    let minOffset = 0;
+    let maxOffset = 0;
+    let isDragging = false;
+    let hoveredIndex = activePlatformIndex;
+
+    platformTabsContainer.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 && event.pointerType === "mouse") return;
+      const activeTab = platformTabs[activePlatformIndex];
+      if (!activeTab) return;
+
+      const containerRect = platformTabsContainer.getBoundingClientRect();
+      const relX = event.clientX - containerRect.left;
+      const onActiveTab =
+        relX >= activeTab.offsetLeft && relX <= activeTab.offsetLeft + activeTab.offsetWidth;
+      if (!onActiveTab) return;
+
+      pointerId = event.pointerId;
+      startX = event.clientX;
+      baseOffset = activeTab.offsetLeft;
+      slotWidth = activeTab.offsetWidth;
+      minOffset = platformTabs[0].offsetLeft;
+      maxOffset = platformTabs[platformTabs.length - 1].offsetLeft;
+      hoveredIndex = activePlatformIndex;
+      isDragging = false;
+    });
+
+    platformTabsContainer.addEventListener("pointermove", (event) => {
+      if (pointerId === null || event.pointerId !== pointerId) return;
+      const deltaX = event.clientX - startX;
+
+      if (!isDragging) {
+        if (Math.abs(deltaX) < 6) return;
+        isDragging = true;
+        platformTabsContainer.classList.add("is-dragging");
+        try {
+          platformTabsContainer.setPointerCapture(pointerId);
+        } catch (_) {}
+      }
+
+      const rawOffset = baseOffset + deltaX;
+      let rubberBanded = rawOffset;
+      if (rawOffset < minOffset) {
+        rubberBanded = minOffset + (rawOffset - minOffset) * 0.22;
+      } else if (rawOffset > maxOffset) {
+        rubberBanded = maxOffset + (rawOffset - maxOffset) * 0.22;
+      }
+
+      setIndicatorTransform(rubberBanded, slotWidth, 1.05, 1.08);
+
+      const centerOffset = rawOffset + slotWidth / 2;
+      let nextHover = activePlatformIndex;
+      platformTabs.forEach((tab, idx) => {
+        if (centerOffset >= tab.offsetLeft && centerOffset <= tab.offsetLeft + tab.offsetWidth) {
+          nextHover = idx;
+        }
+      });
+      if (rawOffset <= minOffset) nextHover = 0;
+      if (rawOffset >= maxOffset) nextHover = platformTabs.length - 1;
+
+      if (nextHover !== hoveredIndex) {
+        hoveredIndex = nextHover;
+        updateVisualActiveTab(hoveredIndex);
+      }
+    });
+
+    const finishDrag = (event, cancelled) => {
+      if (pointerId === null || event.pointerId !== pointerId) return;
+      const wasDragging = isDragging;
+      const targetIdx = !cancelled && wasDragging ? hoveredIndex : activePlatformIndex;
+
+      pointerId = null;
+      isDragging = false;
+      platformTabsContainer.classList.remove("is-dragging");
+
+      if (wasDragging) {
+        suppressClickAfterDrag = true;
+        window.setTimeout(() => {
+          suppressClickAfterDrag = false;
+        }, 60);
+        const targetPlatform = platformTabs[targetIdx].getAttribute("data-platform");
+        if (targetIdx !== activePlatformIndex) {
+          selectPlatform(targetPlatform, { animate: true });
+        } else {
+          updateVisualActiveTab(activePlatformIndex);
+          syncIndicatorToIndex(activePlatformIndex, false);
+        }
+      }
+    };
+
+    platformTabsContainer.addEventListener("pointerup", (event) => finishDrag(event, false));
+    platformTabsContainer.addEventListener("pointercancel", (event) => finishDrag(event, true));
+
+    window.addEventListener("resize", () => {
+      syncIndicatorToIndex(activePlatformIndex, true);
+    });
+  }
+
+  // Pre-seleziona iOS su iPhone/iPad (o Android di default) e posiziona la capsula
+  const initialPlatform = /iPad|iPhone|iPod/.test(navigator.userAgent) ? "ios" : "android";
+  selectPlatform(initialPlatform, { animate: false });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      syncIndicatorToIndex(activePlatformIndex, true);
+    });
   }
 
   /* ------------------------------------------------------------------------

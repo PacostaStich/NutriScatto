@@ -49,7 +49,14 @@
   --positive-surface: #E3F2EA;
   --on-positive-surface: #0E3D26;
 
-  --nav-glass: rgba(250, 248, 244, 0.82);
+  --nav-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(250, 248, 244, 0.26) 100%);
+  --nav-glass-fallback: rgba(250, 248, 244, 0.74);
+  --nav-glass-border: rgba(255, 255, 255, 0.65);
+  --nav-glass-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.11),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0.5px rgba(212, 206, 194, 0.42);
   --shadow-soft: 0 12px 34px rgba(26, 29, 26, 0.06), 0 2px 8px rgba(26, 29, 26, 0.04);
   --shadow-card: 0 4px 18px rgba(26, 29, 26, 0.04);
   --hero-glow-1: rgba(214, 237, 225, 0.65);
@@ -112,7 +119,14 @@
   --positive-surface: #143525;
   --on-positive-surface: #BDECD2;
 
-  --nav-glass: rgba(17, 22, 19, 0.8);
+  --nav-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(23, 30, 26, 0.28) 100%);
+  --nav-glass-fallback: rgba(23, 30, 26, 0.72);
+  --nav-glass-border: rgba(255, 255, 255, 0.18);
+  --nav-glass-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.42),
+    0 2px 10px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.14);
   --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.36), 0 2px 10px rgba(0, 0, 0, 0.24);
   --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.25);
   --hero-glow-1: rgba(21, 71, 52, 0.42);
@@ -221,11 +235,17 @@ code {
   gap: 16px;
   padding: 8px 10px 8px 14px;
   background: var(--nav-glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1.25px solid var(--nav-glass-border);
   border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--nav-glass-shadow);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-pill {
+    background: var(--nav-glass-fallback);
+  }
 }
 
 .brand {
@@ -278,7 +298,7 @@ code {
   justify-content: center;
   border-radius: 50%;
   border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
-  background: var(--surface-lowest);
+  background: color-mix(in srgb, var(--surface-lowest) 55%, transparent);
   color: var(--fg);
   cursor: pointer;
   transition: transform 0.2s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease;
@@ -974,15 +994,66 @@ code {
 }
 
 .platform-tabs {
-  display: inline-flex;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 5px;
   border-radius: var(--radius-pill);
-  background: var(--surface-low);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
-  gap: 4px;
+  background: var(--nav-glass);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1.25px solid color-mix(in srgb, var(--outline-variant) 55%, var(--nav-glass-border));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+    0 4px 14px rgba(0, 0, 0, 0.05);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-theme="dark"] .platform-tabs {
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.2),
+    0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.platform-tab-indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: var(--indicator-w, calc(50% - 5px));
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  border: 0.85px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 6px 16px color-mix(in srgb, var(--primary) 28%, transparent),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34);
+  transform: translate3d(var(--indicator-x, 5px), 0, 0) scale(var(--indicator-sx, 1), var(--indicator-sy, 1));
+  transform-origin: center;
+  transition:
+    transform 0.44s cubic-bezier(0.34, 1.24, 0.64, 1),
+    width 0.44s cubic-bezier(0.34, 1.24, 0.64, 1),
+    box-shadow 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+
+.platform-tabs.is-dragging .platform-tab-indicator {
+  transition: box-shadow 0.16s ease;
+  box-shadow:
+    0 10px 24px color-mix(in srgb, var(--primary) 36%, transparent),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.5);
+}
+
+.platform-tabs.is-init .platform-tab-indicator {
+  transition: none;
 }
 
 .platform-tab {
+  position: relative;
+  z-index: 1;
   appearance: none;
   -webkit-appearance: none;
   padding: 10px 20px;
@@ -994,12 +1065,15 @@ code {
   font-size: 0.92rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.22s ease, color 0.22s ease;
+  transition: color 0.18s ease, transform 0.2s var(--ease-out);
 }
 
-.platform-tab.is-active {
-  background: var(--primary);
+.platform-tab.is-visual-active {
   color: var(--on-primary);
+}
+
+.platform-tabs.is-dragging .platform-tab {
+  cursor: grabbing;
 }
 
 .platform-panel {
@@ -1008,6 +1082,36 @@ code {
 
 .platform-panel[hidden] {
   display: none;
+}
+
+.platform-panel.is-slide-from-right {
+  animation: panel-slide-from-right 0.34s var(--ease-out) both;
+}
+
+.platform-panel.is-slide-from-left {
+  animation: panel-slide-from-left 0.34s var(--ease-out) both;
+}
+
+@keyframes panel-slide-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes panel-slide-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .release-box {
