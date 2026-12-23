@@ -66,6 +66,20 @@ enum ImageUtils {
         return UIImage(data: data)
     }
 
+    static func copyThumbnail(fileName: String?, newId: String = UUID().uuidString) -> String? {
+        guard let fileName, !fileName.isEmpty else { return nil }
+        let sourceURL = thumbnailsDirectory.appendingPathComponent(fileName)
+        guard FileManager.default.fileExists(atPath: sourceURL.path) else { return nil }
+        let newFileName = "thumb_\(newId).jpg"
+        let destURL = thumbnailsDirectory.appendingPathComponent(newFileName)
+        do {
+            try FileManager.default.copyItem(at: sourceURL, to: destURL)
+            return newFileName
+        } catch {
+            return nil
+        }
+    }
+
     static func deleteThumbnail(fileName: String?) {
         guard let fileName, !fileName.isEmpty else { return }
         let url = thumbnailsDirectory.appendingPathComponent(fileName)

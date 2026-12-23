@@ -135,6 +135,20 @@ object ImageUtils {
         }
     }
 
+    suspend fun copyThumbnail(context: Context, sourcePath: String?): String? = withContext(Dispatchers.IO) {
+        if (sourcePath.isNullOrBlank()) return@withContext null
+        try {
+            val source = File(sourcePath)
+            if (!source.exists()) return@withContext null
+            val thumbsDir = File(context.filesDir, "log_thumbs").apply { mkdirs() }
+            val dest = File(thumbsDir, "thumb_${UUID.randomUUID()}.jpg")
+            source.copyTo(dest, overwrite = true)
+            dest.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun deleteThumbnail(path: String?) = withContext(Dispatchers.IO) {
         if (path.isNullOrBlank()) return@withContext
         try {

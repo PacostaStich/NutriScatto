@@ -2,6 +2,13 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.5] - 2026-12-23
+- Aggiunto il tasto **Copia in oggi** sui pasti dei giorni passati nel **Diario**: copia subito il pasto nel giorno corrente, resta sul giorno aperto e mostra una conferma.
+- Nella modifica manuale dei valori giornalieri in **Obiettivi**, i 4 campi ora sono disposti in griglia 2×2 (`Calorie` + `Proteine`, `Carboidrati` + `Grassi`) così i titoli si leggono per intero.
+- Aggiornato il primo punto di **Come funziona** (in **Informazioni**) per includere galleria, descrizione a parole e copia dai giorni precedenti.
+- Rinnovata la tab **Home**: tolta l'icona accanto al titolo **NutriScatto**, sostituito il vecchio banner con una card **Scatta foto** su sfondo chiaro sfumato, due riquadri **Galleria** e **Scrivi pasto** e lo stato vuoto di **Analisi recenti**.
+- Modifiche applicate ai sorgenti Android e iOS; release pubblicata solo per Android (la build iOS esce solo nelle release `v0.x`).
+
 ## [v0.3.4] - 2026-12-23
 - Nelle **Analisi recenti** della Home e nei **Pasti del giorno** del Diario ora compaiono solo nome del pasto e calorie (tolti verdetto testuale, porzione e riga dei macronutrienti P/C/G, che restano visibili aprendo il pasto).
 - Tolta l'icona della matita dalle righe dei **Pasti del giorno**: per aprire la modifica basta toccare la riga.

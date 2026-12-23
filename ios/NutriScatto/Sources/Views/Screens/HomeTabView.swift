@@ -19,14 +19,14 @@ struct HomeTabView: View {
                     infoBanner(message: message)
                 }
 
-                heroScannerCard
+                homeCaptureActions
 
-                if !recentScans.isEmpty {
-                    HStack {
-                        Text("Analisi recenti")
-                            .font(NutriTheme.display(22, weight: .semibold))
-                            .foregroundColor(NutriTheme.onBackground)
-                        Spacer()
+                HStack {
+                    Text("Analisi recenti")
+                        .font(NutriTheme.display(22, weight: .semibold))
+                        .foregroundColor(NutriTheme.onBackground)
+                    Spacer()
+                    if !recentScans.isEmpty {
                         Text("\(recentScans.count) analizzati")
                             .font(NutriTheme.body(12, weight: .semibold))
                             .foregroundColor(NutriTheme.onPrimaryContainer)
@@ -35,7 +35,11 @@ struct HomeTabView: View {
                             .background(NutriTheme.primaryContainer)
                             .clipShape(Capsule())
                     }
+                }
 
+                if recentScans.isEmpty {
+                    emptyRecentScansCard
+                } else {
                     VStack(spacing: 12) {
                         ForEach(recentScans) { scan in
                             RecentScanCard(
@@ -57,21 +61,10 @@ struct HomeTabView: View {
     }
 
     private var brandHeader: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(NutriTheme.primary)
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(NutriTheme.onPrimary)
-            }
-            .frame(width: 44, height: 44)
-
-            Text("NutriScatto")
-                .font(NutriTheme.display(28, weight: .semibold))
-                .foregroundColor(NutriTheme.onBackground)
-            Spacer()
-        }
+        Text("NutriScatto")
+            .font(NutriTheme.display(28, weight: .semibold))
+            .foregroundColor(NutriTheme.onBackground)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func infoBanner(message: String) -> some View {
@@ -97,96 +90,147 @@ struct HomeTabView: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    private var heroScannerCard: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .leading) {
-                LinearGradient(
-                    colors: [NutriTheme.heroCanopyStart, NutriTheme.heroCanopyEnd],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-
-                // Ambient botanical gradient rings
-                GeometryReader { geo in
-                    let center = CGPoint(x: geo.size.width * 0.88, y: geo.size.height * 0.22)
-                    let minDim = min(geo.size.width, geo.size.height)
-                    Circle()
-                        .fill(NutriTheme.heroAccentPrimary.opacity(0.10))
-                        .frame(width: minDim * 1.24, height: minDim * 1.24)
-                        .position(center)
-                    Circle()
-                        .fill(NutriTheme.heroAccentWarm.opacity(0.12))
-                        .frame(width: minDim * 0.68, height: minDim * 0.68)
-                        .position(center)
-                    Circle()
-                        .stroke(NutriTheme.heroAccentPrimary.opacity(0.16), lineWidth: 1.2)
-                        .frame(width: minDim * 0.96, height: minDim * 0.96)
-                        .position(center)
-                }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Scopri cosa c'è nel tuo piatto o bicchiere")
-                        .font(NutriTheme.display(26, weight: .semibold))
-                        .foregroundColor(.white)
-                    Text("Scatta una foto, carica dalla galleria o descrivi il tuo pasto per stimare calorie, macro e salubrità.")
-                        .font(NutriTheme.body(14))
-                        .foregroundColor(.white.opacity(0.88))
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 24)
-            }
-            .clipped()
-
-            VStack(spacing: 10) {
-                HStack(spacing: 12) {
-                    Button(action: onTakePhotoClick) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Scatta foto")
-                                .font(NutriTheme.body(15, weight: .semibold))
-                        }
-                        .foregroundColor(NutriTheme.onPrimary)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
-                        .background(NutriTheme.primary)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-
-                    Button(action: onPickGalleryClick) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.system(size: 16, weight: .semibold))
-                            Text("Scegli foto")
-                                .font(NutriTheme.body(15, weight: .semibold))
-                        }
-                        .foregroundColor(NutriTheme.onPrimaryContainer)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
-                        .background(NutriTheme.primaryContainer)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                }
-
-                Button(action: onWriteMealClick) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "square.and.pencil")
-                            .font(.system(size: 16, weight: .semibold))
-                        Text("Scrivi cosa hai mangiato")
-                            .font(NutriTheme.body(15, weight: .semibold))
-                    }
-                    .foregroundColor(NutriTheme.primary)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 48)
-                    .overlay(
+    private var homeCaptureActions: some View {
+        VStack(spacing: 12) {
+            Button(action: onTakePhotoClick) {
+                HStack(spacing: 16) {
+                    ZStack {
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(NutriTheme.outline, lineWidth: 1)
-                    )
+                            .fill(NutriTheme.primary)
+                        Image(systemName: "camera.fill")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundColor(NutriTheme.onPrimary)
+                    }
+                    .frame(width: 52, height: 52)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Scatta foto")
+                            .font(NutriTheme.display(20, weight: .semibold))
+                            .foregroundColor(NutriTheme.onSurface)
+                        Text("Inquadra piatto o bevanda")
+                            .font(NutriTheme.body(13))
+                            .foregroundColor(NutriTheme.onSurfaceVariant)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(NutriTheme.surfaceContainerLowest.opacity(0.72))
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(NutriTheme.primary)
+                    }
+                    .frame(width: 36, height: 36)
                 }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+                .background(
+                    ZStack {
+                        LinearGradient(
+                            colors: [
+                                NutriTheme.primaryContainer,
+                                NutriTheme.secondaryContainer.opacity(0.65)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        RadialGradient(
+                            colors: [NutriTheme.secondary.opacity(0.16), .clear],
+                            center: UnitPoint(x: 0.92, y: 0.15),
+                            startRadius: 0,
+                            endRadius: 180
+                        )
+                        RadialGradient(
+                            colors: [NutriTheme.primary.opacity(0.14), .clear],
+                            center: UnitPoint(x: 0.12, y: 0.95),
+                            startRadius: 0,
+                            endRadius: 150
+                        )
+                    }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .stroke(NutriTheme.primary.opacity(0.14), lineWidth: 1)
+                )
             }
-            .padding(16)
+            .buttonStyle(.plain)
+
+            HStack(spacing: 12) {
+                secondaryCaptureTile(
+                    icon: "photo.on.rectangle.angled",
+                    label: "Galleria",
+                    badgeBg: NutriTheme.primaryContainer,
+                    badgeFg: NutriTheme.onPrimaryContainer,
+                    action: onPickGalleryClick
+                )
+                secondaryCaptureTile(
+                    icon: "square.and.pencil",
+                    label: "Scrivi pasto",
+                    badgeBg: NutriTheme.secondaryContainer,
+                    badgeFg: NutriTheme.onSecondaryContainer,
+                    action: onWriteMealClick
+                )
+            }
         }
-        .nutriCard(cornerRadius: 28)
+    }
+
+    private func secondaryCaptureTile(
+        icon: String,
+        label: String,
+        badgeBg: Color,
+        badgeFg: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(badgeBg)
+                    Image(systemName: icon)
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(badgeFg)
+                }
+                .frame(width: 40, height: 40)
+
+                Text(label)
+                    .font(NutriTheme.body(15, weight: .semibold))
+                    .foregroundColor(NutriTheme.onSurface)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+            .padding(16)
+            .nutriCard(cornerRadius: 20)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var emptyRecentScansCard: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(NutriTheme.surfaceContainerHigh)
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 19))
+                    .foregroundColor(NutriTheme.onSurfaceVariant)
+            }
+            .frame(width: 44, height: 44)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Nessuna analisi recente")
+                    .font(NutriTheme.body(14, weight: .semibold))
+                    .foregroundColor(NutriTheme.onSurface)
+                Text("Le tue ultime analisi appariranno qui.")
+                    .font(NutriTheme.body(12))
+                    .foregroundColor(NutriTheme.onSurfaceVariant)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(NutriTheme.surfaceContainerLow)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 

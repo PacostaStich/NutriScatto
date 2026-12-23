@@ -235,6 +235,7 @@ private fun NutriScattoApp() {
                 onJumpToTodayClick = viewModel::jumpToToday,
                 onUpdateDiaryEntry = viewModel::updateDiaryEntry,
                 onRemoveDiaryEntry = viewModel::removeDiaryEntry,
+                onCopyDiaryEntryToToday = viewModel::copyDiaryEntryToToday,
                 onOpenRecentScan = viewModel::openRecentScan,
                 onRemoveRecentScan = viewModel::removeRecentScan,
                 onDismissBanner = viewModel::dismissBannerMessage

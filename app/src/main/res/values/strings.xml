@@ -3,6 +3,7 @@
     <string name="hero_title">Scopri cosa c\'è nel tuo piatto o bicchiere</string>
     <string name="hero_subtitle">Scatta una foto, carica dalla galleria o descrivi il tuo pasto per stimare calorie, macro e salubrità.</string>
     <string name="action_take_photo">Scatta foto</string>
+    <string name="action_take_photo_subtitle">Inquadra piatto o bevanda</string>
     <string name="action_pick_gallery">Scegli foto</string>
     <string name="action_write_meal">Scrivi cosa hai mangiato</string>
     <string name="action_write_meal_short">Scrivi</string>
@@ -18,9 +19,11 @@
     <string name="action_close">Chiudi</string>
     <string name="recent_scans_title">Analisi recenti</string>
     <string name="recent_scans_count">%1$d analizzati</string>
+    <string name="recent_scans_empty_title">Nessuna analisi recente</string>
+    <string name="recent_scans_empty_subtitle">Le tue ultime analisi appariranno qui.</string>
     <string name="how_it_works_title">Come funziona</string>
-    <string name="step_one_title">Fotografa cibo o bevanda</string>
-    <string name="step_one_desc">Inquadra il piatto, lo snack o il bicchiere con buona luce.</string>
+    <string name="step_one_title">Aggiungi un pasto</string>
+    <string name="step_one_desc">Scatta una foto, scegli dalla galleria, descrivi il pasto a parole oppure copialo da un giorno precedente.</string>
     <string name="step_two_title">Calcolo calorie e nutrienti</string>
     <string name="step_two_desc">Stima di kcal, proteine, carboidrati, grassi, zuccheri e fibre.</string>
     <string name="step_three_title">Giudizio di salubrità</string>
@@ -108,6 +111,9 @@
     <string name="cd_prev_day">Giorno precedente</string>
     <string name="cd_next_day">Giorno successivo</string>
     <string name="cd_remove_from_diary">Rimuovi dal diario</string>
+    <string name="action_copy_to_today">Copia in oggi</string>
+    <string name="diary_copied_to_today_confirmation">Copiato in oggi: %1$s</string>
+    <string name="cd_copy_meal_to_today">Copia pasto nel diario di oggi</string>
     <string name="cd_edit_diary_entry">Modifica grammi e calorie</string>
     <string name="cd_decrease_weight">Diminuisci quantità</string>
     <string name="cd_increase_weight">Aumenta quantità</string>
@@ -162,7 +168,7 @@
     <string name="action_calculate_recommended">Calcola obiettivi consigliati</string>
     <string name="goal_manual_title">Valori giornalieri (modifica manuale)</string>
     <string name="goal_manual_subtitle">Puoi modificare liberamente calorie e grammi di ciascun macronutriente.</string>
-    <string name="goal_calories_input">Calorie target (kcal)</string>
+    <string name="goal_calories_input">Calorie (kcal)</string>
     <string name="goal_protein_input">Proteine (g)</string>
     <string name="goal_carbs_input">Carboidrati (g)</string>
     <string name="goal_fat_input">Grassi (g)</string>

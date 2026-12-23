@@ -189,7 +189,8 @@ struct RootView: View {
                 onJumpToTodayClick: viewModel.jumpToToday,
                 onWriteMealClick: { openTextMealSheet(draft: nil, targetDateKey: viewModel.selectedDateKey) },
                 onUpdateDiaryEntry: viewModel.updateDiaryEntry,
-                onRemoveDiaryEntry: viewModel.removeDiaryEntry
+                onRemoveDiaryEntry: viewModel.removeDiaryEntry,
+                onCopyDiaryEntryToToday: viewModel.copyDiaryEntryToToday
             )
             .tabItem {
                 Label("Diario", systemImage: "calendar")

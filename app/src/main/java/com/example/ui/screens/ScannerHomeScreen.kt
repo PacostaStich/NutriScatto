@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,22 +29,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Eco
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,7 +53,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -78,7 +74,6 @@ import com.example.ui.components.NUTRI_FLOATING_PILL_CLEARANCE
 import com.example.ui.components.NutriFrostedPillBottomBar
 import com.example.ui.components.gradeColor
 import com.example.ui.components.verticalScrollEdgeFade
-import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.ui.theme.MonoFontFamily
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
@@ -114,6 +109,7 @@ fun ScannerHomeScreen(
     onJumpToTodayClick: () -> Unit,
     onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Unit,
     onRemoveDiaryEntry: (Long) -> Unit,
+    onCopyDiaryEntryToToday: (FoodLogEntry) -> Unit = {},
     onOpenRecentScan: (FoodAnalysisResult) -> Unit,
     onRemoveRecentScan: (String) -> Unit,
     onDismissBanner: () -> Unit
@@ -178,7 +174,8 @@ fun ScannerHomeScreen(
                                 onJumpToTodayClick = onJumpToTodayClick,
                                 onWriteMealClick = onWriteDiaryMealClick,
                                 onUpdateDiaryEntry = onUpdateDiaryEntry,
-                                onRemoveDiaryEntry = onRemoveDiaryEntry
+                                onRemoveDiaryEntry = onRemoveDiaryEntry,
+                                onCopyDiaryEntryToToday = onCopyDiaryEntryToToday
                             )
                         }
 
@@ -258,26 +255,26 @@ private fun HomeTabContent(
                 }
             }
 
-            item(key = "hero") {
-                HeroScannerCard(
+            item(key = "actions") {
+                HomeCaptureActions(
                     onTakePhotoClick = onTakePhotoClick,
                     onPickGalleryClick = onPickGalleryClick,
                     onWriteMealClick = onWriteMealClick
                 )
             }
 
-            if (recentScans.isNotEmpty()) {
-                item(key = "recent_header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.recent_scans_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+            item(key = "recent_header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.recent_scans_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    if (recentScans.isNotEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = MaterialTheme.colorScheme.primaryContainer
@@ -291,13 +288,19 @@ private fun HomeTabContent(
                         }
                     }
                 }
+            }
 
+            if (recentScans.isNotEmpty()) {
                 items(recentScans, key = { "recent_${it.id}" }) { scan ->
                     RecentScanCard(
                         scan = scan,
                         onClick = { onOpenRecentScan(scan) },
                         onDelete = { onRemoveRecentScan(scan.id) }
                     )
+                }
+            } else {
+                item(key = "recent_empty") {
+                    EmptyRecentScansCard()
                 }
             }
 
@@ -310,31 +313,12 @@ private fun HomeTabContent(
 
 @Composable
 private fun BrandHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Surface(
-            modifier = Modifier.size(44.dp),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primary
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Rounded.Eco,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-    }
+    Text(
+        text = stringResource(R.string.app_name),
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -382,150 +366,239 @@ private fun InfoBannerCard(
 }
 
 @Composable
-private fun HeroScannerCard(
+private fun HomeCaptureActions(
     onTakePhotoClick: () -> Unit,
     onPickGalleryClick: () -> Unit,
     onWriteMealClick: () -> Unit
 ) {
-    val semantic = LocalNutriSemanticColors.current
+    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+    val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
 
-    ElevatedCard(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        )
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column {
-            Box(
+        Surface(
+            onClick = onTakePhotoClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp)
+                .testTag("take_photo_button"),
+            shape = RoundedCornerShape(24.dp),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, primary.copy(alpha = 0.14f))
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                semantic.heroCanopyStart,
-                                semantic.heroCanopyEnd
+                                primaryContainer,
+                                secondaryContainer.copy(alpha = 0.65f)
                             )
                         )
                     )
                     .drawBehind {
-                        // Soft ambient botanical gradient rings (no raster image, no reticle)
-                        val orbCenter = Offset(size.width * 0.88f, size.height * 0.22f)
                         drawCircle(
-                            color = semantic.heroAccentPrimary.copy(alpha = 0.10f),
-                            radius = size.minDimension * 0.62f,
-                            center = orbCenter
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    secondary.copy(alpha = 0.16f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.92f, size.height * 0.15f),
+                                radius = size.width * 0.55f
+                            ),
+                            radius = size.width * 0.55f,
+                            center = Offset(size.width * 0.92f, size.height * 0.15f)
                         )
                         drawCircle(
-                            color = semantic.heroAccentWarm.copy(alpha = 0.12f),
-                            radius = size.minDimension * 0.34f,
-                            center = orbCenter
-                        )
-                        drawCircle(
-                            color = semantic.heroAccentPrimary.copy(alpha = 0.16f),
-                            radius = size.minDimension * 0.48f,
-                            center = orbCenter,
-                            style = Stroke(width = 1.2.dp.toPx())
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    primary.copy(alpha = 0.14f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.12f, size.height * 0.95f),
+                                radius = size.width * 0.45f
+                            ),
+                            radius = size.width * 0.45f,
+                            center = Offset(size.width * 0.12f, size.height * 0.95f)
                         )
                     }
-                    .padding(horizontal = 22.dp, vertical = 24.dp)
+                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    modifier = Modifier.size(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = primary
                 ) {
-                    Text(
-                        text = stringResource(R.string.hero_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White
-                    )
-                    Text(
-                        text = stringResource(R.string.hero_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.88f)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Button(
-                        onClick = onTakePhotoClick,
-                        modifier = Modifier
-                            .weight(1.15f)
-                            .heightIn(min = 52.dp)
-                            .testTag("take_photo_button"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
+                    Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.CameraAlt,
                             contentDescription = stringResource(R.string.cd_camera_icon),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.action_take_photo),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = onPickGalleryClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                            .testTag("pick_gallery_button"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
-                            contentDescription = stringResource(R.string.cd_gallery_icon),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.action_pick_gallery),
-                            style = MaterialTheme.typography.labelLarge
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
 
-                OutlinedButton(
-                    onClick = onWriteMealClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("write_meal_button"),
-                    shape = RoundedCornerShape(16.dp)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    Text(
+                        text = stringResource(R.string.action_take_photo),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.action_take_photo_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Surface(
+                    modifier = Modifier.size(36.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SecondaryCaptureTile(
+                icon = Icons.Rounded.PhotoLibrary,
+                iconContentDescription = stringResource(R.string.cd_gallery_icon),
+                label = stringResource(R.string.action_pick_gallery_short),
+                badgeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                onClick = onPickGalleryClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("pick_gallery_button")
+            )
+            SecondaryCaptureTile(
+                icon = Icons.Rounded.EditNote,
+                iconContentDescription = stringResource(R.string.cd_write_meal_icon),
+                label = stringResource(R.string.action_write_meal_diary),
+                badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = onWriteMealClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("write_meal_button")
+            )
+        }
+    }
+}
+
+@Composable
+private fun SecondaryCaptureTile(
+    icon: ImageVector,
+    iconContentDescription: String,
+    label: String,
+    badgeContainerColor: Color,
+    badgeContentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 104.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        tonalElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Surface(
+                modifier = Modifier.size(40.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = badgeContainerColor
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Rounded.EditNote,
-                        contentDescription = stringResource(R.string.cd_write_meal_icon),
+                        imageVector = icon,
+                        contentDescription = iconContentDescription,
+                        tint = badgeContentColor,
                         modifier = Modifier.size(20.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_write_meal),
-                        style = MaterialTheme.typography.labelLarge
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyRecentScansCard() {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("recent_scans_empty_card"),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.recent_scans_empty_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.recent_scans_empty_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

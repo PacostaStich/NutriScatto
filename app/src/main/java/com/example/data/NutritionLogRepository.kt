@@ -220,6 +220,32 @@ class NutritionLogRepository(
         )
     }
 
+    suspend fun copyEntryToDate(
+        entry: FoodLogEntry,
+        targetDateKey: String = DateUtils.todayDateKey()
+    ): Long {
+        val copiedThumbPath = ImageUtils.copyThumbnail(context, entry.thumbnailPath)
+        return dao.insertEntry(
+            FoodLogEntryEntity(
+                dateKey = targetDateKey,
+                timestampMs = System.currentTimeMillis(),
+                foodName = entry.foodName,
+                category = entry.category,
+                servingLabel = entry.servingLabel,
+                portionMultiplier = entry.portionMultiplier,
+                caloriesKcal = entry.caloriesKcal,
+                proteinGrams = entry.proteinGrams,
+                carbsGrams = entry.carbsGrams,
+                fatGrams = entry.fatGrams,
+                healthScore = entry.healthScore,
+                nutriGrade = entry.nutriGrade.letter,
+                thumbnailPath = copiedThumbPath,
+                servingWeightOrVolume = entry.servingWeightOrVolume,
+                servingUnit = entry.servingUnit
+            )
+        )
+    }
+
     suspend fun removeEntry(entryId: Long) {
         val thumbPath = dao.getThumbnailPathById(entryId)
         dao.deleteEntryById(entryId)

@@ -198,6 +198,39 @@ final class NutritionLogStore {
         persist(entries, to: entriesFileURL)
     }
 
+    @discardableResult
+    func copyEntryToDate(
+        _ entry: FoodLogEntry,
+        dateKey: String = DateUtils.todayDateKey()
+    ) -> Int64 {
+        let nextId = (entries.map(\.id).max() ?? 0) + 1
+        let copiedThumb = ImageUtils.copyThumbnail(
+            fileName: entry.thumbnailFileName,
+            newId: "\(nextId)_\(Int64(Date().timeIntervalSince1970))"
+        )
+        let copied = FoodLogEntry(
+            id: nextId,
+            dateKey: dateKey,
+            timestampMs: Int64(Date().timeIntervalSince1970 * 1000),
+            foodName: entry.foodName,
+            category: entry.category,
+            servingLabel: entry.servingLabel,
+            portionMultiplier: entry.portionMultiplier,
+            caloriesKcal: entry.caloriesKcal,
+            proteinGrams: entry.proteinGrams,
+            carbsGrams: entry.carbsGrams,
+            fatGrams: entry.fatGrams,
+            healthScore: entry.healthScore,
+            nutriGrade: entry.nutriGrade,
+            thumbnailFileName: copiedThumb,
+            servingWeightOrVolume: entry.servingWeightOrVolume,
+            servingUnit: entry.servingUnit
+        )
+        entries.insert(copied, at: 0)
+        persist(entries, to: entriesFileURL)
+        return nextId
+    }
+
     func removeEntry(entryId: Int64) {
         if let existing = entries.first(where: { $0.id == entryId }) {
             ImageUtils.deleteThumbnail(fileName: existing.thumbnailFileName)

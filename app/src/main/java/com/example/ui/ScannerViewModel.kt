@@ -509,6 +509,14 @@ class ScannerViewModel(
         }
     }
 
+    fun copyDiaryEntryToToday(entry: FoodLogEntry) {
+        refreshTodayIfNeeded()
+        val today = _todayDateKey.value
+        viewModelScope.launch {
+            repository.copyEntryToDate(entry = entry, targetDateKey = today)
+        }
+    }
+
     fun removeDiaryEntry(entryId: Long) {
         viewModelScope.launch {
             repository.removeEntry(entryId)

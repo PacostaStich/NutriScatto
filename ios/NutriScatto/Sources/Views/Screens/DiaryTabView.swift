@@ -17,8 +17,11 @@ struct DiaryTabView: View {
     let onWriteMealClick: () -> Void
     let onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Void
     let onRemoveDiaryEntry: (Int64) -> Void
+    let onCopyDiaryEntryToToday: (FoodLogEntry) -> Void
 
     @State private var editingEntry: FoodLogEntry?
+    @State private var copiedMealName: String?
+    @State private var copyFeedbackTask: Task<Void, Never>?
 
     private var isToday: Bool { DateUtils.isToday(selectedDateKey) }
 
@@ -43,6 +46,21 @@ struct DiaryTabView: View {
                         .padding(.vertical, 7)
                         .background(NutriTheme.surfaceContainerLow)
                         .clipShape(Capsule())
+                }
+
+                if let copiedMealName {
+                    HStack(spacing: 10) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundColor(NutriTheme.gradeA)
+                        Text("Copiato in oggi: \(copiedMealName)")
+                            .font(NutriTheme.body(14, weight: .semibold))
+                            .foregroundColor(NutriTheme.onPositiveSurface)
+                            .lineLimit(1)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(NutriTheme.positiveSurface)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
 
                 WeeklyCalendarCard(
@@ -107,7 +125,11 @@ struct DiaryTabView: View {
                             FoodLogEntryCard(
                                 entry: entry,
                                 onEdit: { editingEntry = entry },
-                                onDelete: { onRemoveDiaryEntry(entry.id) }
+                                onDelete: { onRemoveDiaryEntry(entry.id) },
+                                onCopyToToday: isToday ? nil : {
+                                    onCopyDiaryEntryToToday(entry)
+                                    showCopiedConfirmation(for: entry.foodName)
+                                }
                             )
                         }
                     }
@@ -131,6 +153,22 @@ struct DiaryTabView: View {
                     editingEntry = nil
                 }
             )
+        }
+    }
+
+    private func showCopiedConfirmation(for foodName: String) {
+        copyFeedbackTask?.cancel()
+        withAnimation {
+            copiedMealName = foodName
+        }
+        copyFeedbackTask = Task {
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            await MainActor.run {
+                withAnimation {
+                    copiedMealName = nil
+                }
+            }
         }
     }
 

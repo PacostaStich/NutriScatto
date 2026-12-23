@@ -269,10 +269,12 @@ struct GoalsTabView: View {
                     .foregroundColor(NutriTheme.onSurfaceVariant)
             }
 
-            numericField(title: "Calorie target (kcal)", text: $caloriesText, decimal: false)
+            HStack(spacing: 10) {
+                numericField(title: "Calorie (kcal)", text: $caloriesText, decimal: false)
+                numericField(title: "Proteine (g)", text: $proteinText, decimal: false)
+            }
 
             HStack(spacing: 10) {
-                numericField(title: "Proteine (g)", text: $proteinText, decimal: false)
                 numericField(title: "Carboidrati (g)", text: $carbsText, decimal: false)
                 numericField(title: "Grassi (g)", text: $fatText, decimal: false)
             }
@@ -537,7 +539,7 @@ struct GoalsTabView: View {
 
             if howItWorksExpanded {
                 VStack(alignment: .leading, spacing: 10) {
-                    infoStep(icon: "camera.fill", title: "Fotografa cibo o bevanda", desc: "Inquadra il piatto, lo snack o il bicchiere con buona luce.")
+                    infoStep(icon: "fork.knife", title: "Aggiungi un pasto", desc: "Scatta una foto, scegli dalla galleria, descrivi il pasto a parole oppure copialo da un giorno precedente.")
                     infoStep(icon: "flame.fill", title: "Calcolo calorie e nutrienti", desc: "Stima di kcal, proteine, carboidrati, grassi, zuccheri e fibre.")
                     infoStep(icon: "heart.text.square.fill", title: "Giudizio di salubrità", desc: "Punteggio da 1 a 100, grado A–E, pro, contro e alternative sane.")
                 }

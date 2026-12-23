@@ -420,6 +420,12 @@ final class ScannerViewModel: ObservableObject {
         refreshAllData()
     }
 
+    func copyDiaryEntryToToday(_ entry: FoodLogEntry) {
+        refreshTodayIfNeeded()
+        _ = store.copyEntryToDate(entry, dateKey: todayDateKey)
+        refreshAllData()
+    }
+
     func removeDiaryEntry(_ entryId: Int64) {
         store.removeEntry(entryId: entryId)
         if case .success(let result, let adjustment, let targetDateKey, let loggedId, _) = uiState, loggedId == entryId {

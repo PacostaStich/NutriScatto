@@ -323,63 +323,92 @@ struct FoodLogEntryCard: View {
     let entry: FoodLogEntry
     let onEdit: () -> Void
     let onDelete: () -> Void
+    var onCopyToToday: (() -> Void)? = nil
 
     var body: some View {
         let thumb = ImageUtils.loadThumbnail(fileName: entry.thumbnailFileName)
         let badgeColor = NutriTheme.gradeColor(entry.nutriGrade)
 
-        HStack(spacing: 12) {
-            Button(action: onEdit) {
-                HStack(spacing: 12) {
-                    if let thumb {
-                        Image(uiImage: thumb)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 58, height: 58)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    } else {
-                        CategoryPlaceholderBadge(
-                            category: entry.category,
-                            size: 58,
-                            cornerRadius: 14
-                        )
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button(action: onEdit) {
+                    HStack(spacing: 12) {
+                        if let thumb {
+                            Image(uiImage: thumb)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 58, height: 58)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        } else {
+                            CategoryPlaceholderBadge(
+                                category: entry.category,
+                                size: 58,
+                                cornerRadius: 14
+                            )
+                        }
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(entry.foodName)
+                                .font(NutriTheme.body(15, weight: .semibold))
+                                .foregroundColor(NutriTheme.onSurface)
+                                .lineLimit(1)
+                            Text("\(entry.caloriesKcal) kcal")
+                                .font(NutriTheme.mono(12, weight: .bold))
+                                .foregroundColor(NutriTheme.secondary)
+                                .lineLimit(1)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        Text(entry.nutriGrade.letter)
+                            .font(NutriTheme.mono(14, weight: .bold))
+                            .foregroundColor(.white)
+                            .frame(width: 34, height: 34)
+                            .background(badgeColor)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.foodName)
-                            .font(NutriTheme.body(15, weight: .semibold))
-                            .foregroundColor(NutriTheme.onSurface)
-                            .lineLimit(1)
-                        Text("\(entry.caloriesKcal) kcal")
-                            .font(NutriTheme.mono(12, weight: .bold))
-                            .foregroundColor(NutriTheme.secondary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    Text(entry.nutriGrade.letter)
-                        .font(NutriTheme.mono(14, weight: .bold))
-                        .foregroundColor(.white)
-                        .frame(width: 34, height: 34)
-                        .background(badgeColor)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
 
-            Button(action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.system(size: 15))
-                    .foregroundColor(NutriTheme.onSurfaceVariant)
-                    .frame(width: 34, height: 36)
+                Button(action: onDelete) {
+                    Image(systemName: "trash")
+                        .font(.system(size: 15))
+                        .foregroundColor(NutriTheme.onSurfaceVariant)
+                        .frame(width: 34, height: 36)
+                }
+                .accessibilityLabel("Rimuovi dal diario")
             }
-            .accessibilityLabel("Rimuovi dal diario")
+            .padding(.leading, 12)
+            .padding(.vertical, 12)
+            .padding(.trailing, 6)
+
+            if let onCopyToToday {
+                Divider()
+                    .overlay(NutriTheme.outlineVariant.opacity(0.4))
+                    .padding(.horizontal, 12)
+
+                HStack {
+                    Spacer()
+                    Button(action: onCopyToToday) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "doc.on.doc")
+                                .font(.system(size: 12, weight: .semibold))
+                            Text("Copia in oggi")
+                                .font(NutriTheme.body(12, weight: .semibold))
+                        }
+                        .foregroundColor(NutriTheme.onPrimaryContainer)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(NutriTheme.primaryContainer)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
         }
-        .padding(.leading, 12)
-        .padding(.vertical, 12)
-        .padding(.trailing, 6)
         .nutriCard(cornerRadius: 20)
     }
 }

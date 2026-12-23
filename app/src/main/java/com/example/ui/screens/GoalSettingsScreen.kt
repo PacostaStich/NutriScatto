@@ -29,7 +29,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoFixHigh
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.HealthAndSafety
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
@@ -466,22 +466,21 @@ fun GoalsTabContent(
                                 )
                             }
 
-                            NumericGoalField(
-                                value = caloriesText,
-                                onValueChange = {
-                                    caloriesText = it.filter(Char::isDigit).take(4)
-                                    manualError = false
-                                },
-                                label = stringResource(R.string.goal_calories_input),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("manual_calories_input")
-                            )
-
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                NumericGoalField(
+                                    value = caloriesText,
+                                    onValueChange = {
+                                        caloriesText = it.filter(Char::isDigit).take(4)
+                                        manualError = false
+                                    },
+                                    label = stringResource(R.string.goal_calories_input),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("manual_calories_input")
+                                )
                                 NumericGoalField(
                                     value = proteinText,
                                     onValueChange = {
@@ -493,6 +492,12 @@ fun GoalsTabContent(
                                         .weight(1f)
                                         .testTag("manual_protein_input")
                                 )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 NumericGoalField(
                                     value = carbsText,
                                     onValueChange = {
@@ -1145,7 +1150,7 @@ private fun HowItWorksSection() {
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     StepGuideRow(
-                        icon = Icons.Rounded.CameraAlt,
+                        icon = Icons.Rounded.RestaurantMenu,
                         title = stringResource(R.string.step_one_title),
                         description = stringResource(R.string.step_one_desc),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,

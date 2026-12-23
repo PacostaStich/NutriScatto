@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -27,7 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -49,7 +54,9 @@ import com.example.ui.components.FoodLogEntryCard
 import com.example.ui.components.HydrationCounterCard
 import com.example.ui.components.WeeklyCalendarCard
 import com.example.ui.components.verticalScrollEdgeFade
+import com.example.ui.theme.LocalNutriSemanticColors
 import com.example.util.DateUtils
+import kotlinx.coroutines.delay
 
 @Composable
 fun DiaryTabContent(
@@ -70,8 +77,10 @@ fun DiaryTabContent(
     onJumpToTodayClick: () -> Unit,
     onWriteMealClick: () -> Unit,
     onUpdateDiaryEntry: (FoodLogEntry, DiaryEntryEditDraft) -> Unit,
-    onRemoveDiaryEntry: (Long) -> Unit
+    onRemoveDiaryEntry: (Long) -> Unit,
+    onCopyDiaryEntryToToday: (FoodLogEntry) -> Unit
 ) {
+    val semantic = LocalNutriSemanticColors.current
     val isToday = DateUtils.isToday(selectedDateKey)
     val dayLabel = when {
         isToday -> stringResource(R.string.day_today)
@@ -81,6 +90,15 @@ fun DiaryTabContent(
 
     val listState = rememberLazyListState()
     var editingEntry by remember { mutableStateOf<FoodLogEntry?>(null) }
+    var copiedMealName by remember { mutableStateOf<String?>(null) }
+    var copiedMealEventId by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(copiedMealEventId) {
+        if (copiedMealEventId > 0) {
+            delay(2500L)
+            copiedMealName = null
+        }
+    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -107,26 +125,64 @@ fun DiaryTabContent(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item(key = "diary_tab_header") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.diary_tab_title),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = dayLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            text = stringResource(R.string.diary_tab_title),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Text(
+                                text = dayLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = copiedMealName != null) {
+                        val mealName = copiedMealName.orEmpty()
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("diary_copied_banner"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = semantic.positiveSurface
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = semantic.gradeA,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.diary_copied_to_today_confirmation,
+                                        mealName
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = semantic.onPositiveSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -218,7 +274,16 @@ fun DiaryTabContent(
                     FoodLogEntryCard(
                         entry = entry,
                         onEdit = { editingEntry = entry },
-                        onDelete = { onRemoveDiaryEntry(entry.id) }
+                        onDelete = { onRemoveDiaryEntry(entry.id) },
+                        onCopyToToday = if (!isToday) {
+                            {
+                                onCopyDiaryEntryToToday(entry)
+                                copiedMealName = entry.foodName
+                                copiedMealEventId += 1
+                            }
+                        } else {
+                            null
+                        }
                     )
                 }
             } else {

@@ -81,15 +81,88 @@ class HomeAndDiaryLayoutTest {
             }
         }
 
-        // Home tab: capture actions visible, no daily goal dashboard
+        // Home tab: capture actions visible, no hero banner, empty recent scans card shown, no daily goal dashboard
         composeRule.onNodeWithTag("take_photo_button").assertIsDisplayed()
         composeRule.onNodeWithTag("pick_gallery_button").assertIsDisplayed()
         composeRule.onNodeWithTag("write_meal_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("recent_scans_empty_card").assertIsDisplayed()
+        composeRule.onNodeWithText("Scopri cosa c'è nel tuo piatto o bicchiere").assertDoesNotExist()
         composeRule.onNodeWithText("Obiettivo di oggi").assertDoesNotExist()
 
         // Switch to Diary tab: daily goal dashboard is shown here
         composeRule.onNodeWithTag("nav_tab_diary").performClick()
         composeRule.onNodeWithText("Obiettivo di oggi").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp")
+    fun pastDayDiaryEntryShowsCopyToTodayButtonAndConfirmation() {
+        val yesterdayKey = DateUtils.shiftDateKey(DateUtils.todayDateKey(), -1)
+        val pastEntry = FoodLogEntry(
+            id = 42L,
+            dateKey = yesterdayKey,
+            timestampMs = 1L,
+            foodName = "Riso con salmone",
+            category = "Primi piatti",
+            servingLabel = "1 piatto (280 g)",
+            portionMultiplier = 1.0,
+            caloriesKcal = 510,
+            proteinGrams = 32.0,
+            carbsGrams = 54.0,
+            fatGrams = 16.0,
+            healthScore = 84,
+            nutriGrade = NutriGrade.A,
+            thumbnailPath = null
+        )
+        var copiedEntry: FoodLogEntry? = null
+
+        composeRule.setContent {
+            NutriScattoTheme(darkTheme = false) {
+                ScannerHomeScreen(
+                    selectedTab = NutriTab.DIARY,
+                    onSelectTab = {},
+                    dailyGoal = DailyGoal(),
+                    weeklyCalendarState = WeeklyCalendarState(
+                        weekStartKey = yesterdayKey,
+                        weekEndKey = DateUtils.todayDateKey(),
+                        isCurrentWeek = true,
+                        isPreviousWeek = false,
+                        days = emptyList(),
+                        completedDaysCount = 0,
+                        trackedDaysCount = 1,
+                        averageTrackedCalories = 510
+                    ),
+                    selectedDateKey = yesterdayKey,
+                    selectedDateTotals = DailyTotals(510, 32.0, 54.0, 16.0),
+                    selectedDateWaterGlasses = 0,
+                    diaryEntries = listOf(pastEntry),
+                    recentScans = emptyList(),
+                    bannerMessage = null,
+                    onTakePhotoClick = {},
+                    onPickGalleryClick = {},
+                    onWriteMealClick = {},
+                    onWriteDiaryMealClick = {},
+                    onSaveGoal = {},
+                    onAddWaterGlass = {},
+                    onRemoveWaterGlass = {},
+                    onSelectDate = {},
+                    onPrevWeekClick = {},
+                    onNextWeekClick = {},
+                    onJumpToTodayClick = {},
+                    onUpdateDiaryEntry = { _, _ -> },
+                    onRemoveDiaryEntry = {},
+                    onCopyDiaryEntryToToday = { copiedEntry = it },
+                    onOpenRecentScan = {},
+                    onRemoveRecentScan = {},
+                    onDismissBanner = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("copy_diary_entry_42").assertIsDisplayed()
+        composeRule.onNodeWithTag("copy_diary_entry_42").performClick()
+        org.junit.Assert.assertEquals(pastEntry, copiedEntry)
+        composeRule.onNodeWithTag("diary_copied_banner").assertIsDisplayed()
     }
 
     @Test
@@ -210,6 +283,7 @@ class HomeAndDiaryLayoutTest {
         composeRule.onNodeWithText("1 porzione (300 g)", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("P 38g", substring = true).assertDoesNotExist()
         composeRule.onNodeWithTag("edit_diary_entry_1").assertDoesNotExist()
+        composeRule.onNodeWithTag("copy_diary_entry_1").assertDoesNotExist()
         composeRule.onNodeWithTag("delete_diary_entry_1").assertIsDisplayed()
     }
 }
