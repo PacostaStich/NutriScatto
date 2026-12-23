@@ -22,7 +22,7 @@ struct WeeklyCalendarCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             // Header row
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -72,47 +72,16 @@ struct WeeklyCalendarCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
 
-            // Summary row
-            HStack {
-                let hasCompleted = state.completedDaysCount > 0
-                Text("\(state.completedDaysCount)/7 obiettivi")
-                    .font(NutriTheme.mono(11, weight: .semibold))
-                    .foregroundColor(hasCompleted ? NutriTheme.onPositiveSurface : NutriTheme.onSurfaceVariant)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(hasCompleted ? NutriTheme.positiveSurface : NutriTheme.surfaceContainerLow)
-                    .clipShape(Capsule())
-
-                Spacer()
-
-                Text(
-                    state.averageTrackedCalories.map { "Media \($0) kcal" } ?? "Nessun pasto"
-                )
-                .font(NutriTheme.mono(11, weight: .medium))
-                .foregroundColor(NutriTheme.onSurfaceVariant)
-            }
-
             // 7-day strip (Lun..Dom)
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 ForEach(state.days) { day in
                     WeeklyDayCell(day: day) {
                         onSelectDate(day.dateKey)
                     }
                 }
             }
-
-            // Compact legend row
-            HStack {
-                LegendItem(color: NutriTheme.gradeA, label: "Centrato")
-                Spacer()
-                LegendItem(color: NutriTheme.gradeC, label: "Parziale")
-                Spacer()
-                LegendItem(color: NutriTheme.error, label: "Oltre target")
-                Spacer()
-                LegendItem(color: NutriTheme.water, label: "Acqua ok")
-            }
         }
-        .padding(16)
+        .padding(20)
         .nutriCard(cornerRadius: 24)
     }
 }
@@ -123,7 +92,7 @@ private struct WeeklyDayCell: View {
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 Text(DateUtils.shortItalianWeekdayLabel(day.dayIndexFromMonday))
                     .font(NutriTheme.body(10, weight: .medium))
                     .foregroundColor((day.isToday || day.isSelected) ? NutriTheme.primary : NutriTheme.onSurfaceVariant)
@@ -140,7 +109,7 @@ private struct WeeklyDayCell: View {
                     .frame(width: 5, height: 5)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
             .padding(.horizontal, 2)
             .opacity(day.status == .future ? 0.42 : 1.0)
             .background(
@@ -197,22 +166,5 @@ private struct DayStatusIndicator: View {
             }
         }
         .frame(width: 28, height: 28)
-    }
-}
-
-private struct LegendItem: View {
-    let color: Color
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(color)
-                .frame(width: 7, height: 7)
-            Text(label)
-                .font(NutriTheme.body(10, weight: .medium))
-                .foregroundColor(NutriTheme.onSurfaceVariant)
-                .lineLimit(1)
-        }
     }
 }

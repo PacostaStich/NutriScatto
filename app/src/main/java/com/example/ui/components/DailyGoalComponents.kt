@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -602,7 +601,7 @@ fun FoodLogEntryCard(
                 .fillMaxWidth()
                 .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (imageBitmap != null) {
                 Image(
@@ -623,7 +622,7 @@ fun FoodLogEntryCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = entry.foodName,
@@ -633,19 +632,13 @@ fun FoodLogEntryCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${entry.caloriesKcal} kcal • ${entry.servingLabel}",
+                    text = "${entry.caloriesKcal} kcal",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontFamily = MonoFontFamily,
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "P ${entry.proteinGrams.roundToInt()}g  •  C ${entry.carbsGrams.roundToInt()}g  •  G ${entry.fatGrams.roundToInt()}g",
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    maxLines = 1
                 )
             }
 
@@ -666,34 +659,18 @@ fun FoodLogEntryCard(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("edit_diary_entry_${entry.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = stringResource(R.string.cd_edit_diary_entry),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .testTag("delete_diary_entry_${entry.id}")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = stringResource(R.string.cd_remove_from_diary),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier
+                    .size(36.dp)
+                    .testTag("delete_diary_entry_${entry.id}")
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.DeleteOutline,
+                    contentDescription = stringResource(R.string.cd_remove_from_diary),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp)
+                )
             }
         }
     }

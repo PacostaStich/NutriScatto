@@ -216,17 +216,10 @@ private struct RecentScanCard: View {
                     .font(NutriTheme.body(16, weight: .semibold))
                     .foregroundColor(NutriTheme.onSurface)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    Text("\(scan.nutrition.caloriesKcal) kcal")
-                        .font(NutriTheme.mono(13, weight: .bold))
-                        .foregroundColor(NutriTheme.secondary)
-                    Text("•")
-                        .foregroundColor(NutriTheme.onSurfaceVariant)
-                    Text(scan.healthVerdict)
-                        .font(NutriTheme.body(12))
-                        .foregroundColor(NutriTheme.onSurfaceVariant)
-                        .lineLimit(1)
-                }
+                Text("\(scan.nutrition.caloriesKcal) kcal")
+                    .font(NutriTheme.mono(13, weight: .bold))
+                    .foregroundColor(NutriTheme.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 4)

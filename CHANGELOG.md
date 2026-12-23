@@ -2,6 +2,12 @@
 
 Tutte le modifiche concrete a **NutriScatto**, versione per versione.
 
+## [v0.3.4] - 2026-12-23
+- Nelle **Analisi recenti** della Home e nei **Pasti del giorno** del Diario ora compaiono solo nome del pasto e calorie (tolti verdetto testuale, porzione e riga dei macronutrienti P/C/G, che restano visibili aprendo il pasto).
+- Tolta l'icona della matita dalle righe dei **Pasti del giorno**: per aprire la modifica basta toccare la riga.
+- Calendario settimanale nel **Diario** alleggerito con più spazio interno: rimossi il riepilogo (`0/7 obiettivi` e media kcal) e la legenda in basso.
+- Modifiche applicate ai sorgenti Android e iOS; release pubblicata solo per Android (la build iOS esce solo nelle release `v0.x`).
+
 ## [v0.3.3] - 2026-12-23
 - Quando l'analisi di una foto o di un pasto scritto incontra un errore imprevisto, l'app prova automaticamente il modello di riserva prima di mostrare l'errore.
 - I messaggi di errore sono ora in italiano e indicano se il problema riguarda la connessione, un timeout, la sicurezza dell'app o il servizio, includendo il dettaglio dell'errore se non rientra tra i casi noti (invece del generico "Something unexpected happened").

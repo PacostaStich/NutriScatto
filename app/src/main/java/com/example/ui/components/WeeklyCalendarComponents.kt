@@ -59,7 +59,6 @@ fun WeeklyCalendarCard(
     onJumpToTodayClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val semantic = LocalNutriSemanticColors.current
     val rangeLabel = DateUtils.formatWeekRangeItalian(state.weekStartKey)
     val titleText = when {
         state.isCurrentWeek -> stringResource(R.string.weekly_current_week)
@@ -77,8 +76,8 @@ fun WeeklyCalendarCard(
         tonalElevation = 1.dp
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // Header row
             Row(
@@ -162,57 +161,10 @@ fun WeeklyCalendarCard(
                 }
             }
 
-            // Summary row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val hasCompleted = state.completedDaysCount > 0
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (hasCompleted) {
-                        semantic.positiveSurface
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    }
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.weekly_completed_count,
-                            state.completedDaysCount
-                        ),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = MonoFontFamily,
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = if (hasCompleted) {
-                            semantic.onPositiveSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-
-                val avgCalories = state.averageTrackedCalories
-                Text(
-                    text = if (avgCalories != null) {
-                        stringResource(R.string.weekly_average_calories, avgCalories)
-                    } else {
-                        stringResource(R.string.weekly_no_meals)
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontFamily = MonoFontFamily
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             // 7-day strip (Lun..Dom)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 state.days.forEach { day ->
                     WeeklyDayCell(
@@ -221,30 +173,6 @@ fun WeeklyCalendarCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-            }
-
-            // Compact legend row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LegendItem(
-                    color = semantic.gradeA,
-                    label = stringResource(R.string.weekly_legend_completed)
-                )
-                LegendItem(
-                    color = semantic.gradeC,
-                    label = stringResource(R.string.weekly_legend_partial)
-                )
-                LegendItem(
-                    color = MaterialTheme.colorScheme.error,
-                    label = stringResource(R.string.weekly_legend_exceeded)
-                )
-                LegendItem(
-                    color = semantic.water,
-                    label = stringResource(R.string.weekly_legend_water)
-                )
             }
         }
     }
@@ -284,14 +212,14 @@ private fun WeeklyDayCell(
                 }
             )
             .clickable(enabled = day.isClickable, onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 2.dp)
+            .padding(vertical = 10.dp, horizontal = 2.dp)
             .testTag("weekly_day_${day.dateKey}"),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier.alpha(contentAlpha),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = weekdayLabel,
@@ -462,29 +390,5 @@ private fun DayStatusIndicator(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LegendItem(
-    color: Color,
-    label: String
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
     }
 }

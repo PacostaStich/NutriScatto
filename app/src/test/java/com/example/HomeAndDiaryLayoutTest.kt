@@ -11,6 +11,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.model.DailyGoal
 import com.example.model.DailyTotals
+import com.example.model.FoodAnalysisResult
+import com.example.model.FoodLogEntry
+import com.example.model.NutriGrade
+import com.example.model.NutritionValues
 import com.example.model.WeeklyCalendarState
 import com.example.ui.screens.NutriTab
 import com.example.ui.screens.ScannerHomeScreen
@@ -86,5 +90,126 @@ class HomeAndDiaryLayoutTest {
         // Switch to Diary tab: daily goal dashboard is shown here
         composeRule.onNodeWithTag("nav_tab_diary").performClick()
         composeRule.onNodeWithText("Obiettivo di oggi").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp")
+    fun recentScansAndDiaryCardsShowOnlyCaloriesAndCalendarIsDecluttered() {
+        val todayKey = DateUtils.todayDateKey()
+        val sampleScan = FoodAnalysisResult(
+            id = "scan-1",
+            timestampMs = 1L,
+            photo = null,
+            foodName = "Pasta al pomodoro",
+            category = "Primi piatti",
+            servingDescription = "1 piatto",
+            servingWeightOrVolume = 250,
+            servingUnit = "g",
+            nutrition = NutritionValues(
+                caloriesKcal = 420,
+                proteinGrams = 14.0,
+                carbsGrams = 72.0,
+                fatGrams = 8.0,
+                sugarsGrams = 6.0,
+                saturatedFatGrams = 1.5,
+                fiberGrams = 4.0,
+                sodiumMg = 380,
+                cholesterolMg = 0
+            ),
+            healthScore = 76,
+            nutriGrade = NutriGrade.B,
+            healthVerdict = "Consumo moderato",
+            healthSummary = "Pasto equilibrato",
+            pros = emptyList(),
+            cons = emptyList(),
+            keyMicronutrients = emptyList(),
+            ingredients = emptyList(),
+            allergens = emptyList(),
+            nutritionAdvice = "",
+            healthierAlternative = "",
+            confidenceLevel = "Alta"
+        )
+        val sampleEntry = FoodLogEntry(
+            id = 1L,
+            dateKey = todayKey,
+            timestampMs = 1L,
+            foodName = "Insalata con pollo",
+            category = "Secondi",
+            servingLabel = "1 porzione (300 g)",
+            portionMultiplier = 1.0,
+            caloriesKcal = 550,
+            proteinGrams = 38.0,
+            carbsGrams = 12.0,
+            fatGrams = 22.0,
+            healthScore = 88,
+            nutriGrade = NutriGrade.A,
+            thumbnailPath = null
+        )
+
+        composeRule.setContent {
+            NutriScattoTheme(darkTheme = false) {
+                var selectedTab by remember { mutableStateOf(NutriTab.HOME) }
+
+                ScannerHomeScreen(
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectedTab = it },
+                    dailyGoal = DailyGoal(),
+                    weeklyCalendarState = WeeklyCalendarState(
+                        weekStartKey = todayKey,
+                        weekEndKey = todayKey,
+                        isCurrentWeek = true,
+                        isPreviousWeek = false,
+                        days = emptyList(),
+                        completedDaysCount = 2,
+                        trackedDaysCount = 3,
+                        averageTrackedCalories = 1850
+                    ),
+                    selectedDateKey = todayKey,
+                    selectedDateTotals = DailyTotals(),
+                    selectedDateWaterGlasses = 0,
+                    diaryEntries = listOf(sampleEntry),
+                    recentScans = listOf(sampleScan),
+                    bannerMessage = null,
+                    onTakePhotoClick = {},
+                    onPickGalleryClick = {},
+                    onWriteMealClick = {},
+                    onWriteDiaryMealClick = {},
+                    onSaveGoal = {},
+                    onAddWaterGlass = {},
+                    onRemoveWaterGlass = {},
+                    onSelectDate = {},
+                    onPrevWeekClick = {},
+                    onNextWeekClick = {},
+                    onJumpToTodayClick = {},
+                    onUpdateDiaryEntry = { _, _ -> },
+                    onRemoveDiaryEntry = {},
+                    onOpenRecentScan = {},
+                    onRemoveRecentScan = {},
+                    onDismissBanner = {}
+                )
+            }
+        }
+
+        // Home: recent scan shows food name + kcal, no verdict
+        composeRule.onNodeWithText("Pasta al pomodoro").assertIsDisplayed()
+        composeRule.onNodeWithText("420 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("Consumo moderato", substring = true).assertDoesNotExist()
+
+        // Diary: calendar has no summary row and no legend
+        composeRule.onNodeWithTag("nav_tab_diary").performClick()
+        composeRule.onNodeWithText("2/7 obiettivi").assertDoesNotExist()
+        composeRule.onNodeWithText("Media 1850 kcal").assertDoesNotExist()
+        composeRule.onNodeWithText("Centrato").assertDoesNotExist()
+        composeRule.onNodeWithText("Parziale").assertDoesNotExist()
+        composeRule.onNodeWithText("Oltre target").assertDoesNotExist()
+        composeRule.onNodeWithText("Acqua ok").assertDoesNotExist()
+
+        // Diary: meal card shows food name + kcal only, no serving label, no macros, no edit button
+        composeRule.onNodeWithText("Insalata con pollo").assertIsDisplayed()
+        composeRule.onNodeWithText("550 kcal").assertIsDisplayed()
+        composeRule.onNodeWithText("1 porzione (300 g)", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("P 38g", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithTag("edit_diary_entry_1").assertDoesNotExist()
+        composeRule.onNodeWithTag("delete_diary_entry_1").assertIsDisplayed()
     }
 }

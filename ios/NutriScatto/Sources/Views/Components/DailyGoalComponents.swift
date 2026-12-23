@@ -328,7 +328,7 @@ struct FoodLogEntryCard: View {
         let thumb = ImageUtils.loadThumbnail(fileName: entry.thumbnailFileName)
         let badgeColor = NutriTheme.gradeColor(entry.nutriGrade)
 
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Button(action: onEdit) {
                 HStack(spacing: 12) {
                     if let thumb {
@@ -345,18 +345,14 @@ struct FoodLogEntryCard: View {
                         )
                     }
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(entry.foodName)
                             .font(NutriTheme.body(15, weight: .semibold))
                             .foregroundColor(NutriTheme.onSurface)
                             .lineLimit(1)
-                        Text("\(entry.caloriesKcal) kcal • \(entry.servingLabel)")
+                        Text("\(entry.caloriesKcal) kcal")
                             .font(NutriTheme.mono(12, weight: .bold))
                             .foregroundColor(NutriTheme.secondary)
-                            .lineLimit(1)
-                        Text("P \(Int(entry.proteinGrams.rounded()))g  •  C \(Int(entry.carbsGrams.rounded()))g  •  G \(Int(entry.fatGrams.rounded()))g")
-                            .font(NutriTheme.mono(11, weight: .medium))
-                            .foregroundColor(NutriTheme.onSurfaceVariant)
                             .lineLimit(1)
                     }
 
@@ -373,23 +369,13 @@ struct FoodLogEntryCard: View {
             }
             .buttonStyle(.plain)
 
-            HStack(spacing: 0) {
-                Button(action: onEdit) {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(NutriTheme.onSurfaceVariant)
-                        .frame(width: 34, height: 36)
-                }
-                .accessibilityLabel("Modifica grammi e calorie")
-
-                Button(action: onDelete) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 15))
-                        .foregroundColor(NutriTheme.onSurfaceVariant)
-                        .frame(width: 34, height: 36)
-                }
-                .accessibilityLabel("Rimuovi dal diario")
+            Button(action: onDelete) {
+                Image(systemName: "trash")
+                    .font(.system(size: 15))
+                    .foregroundColor(NutriTheme.onSurfaceVariant)
+                    .frame(width: 34, height: 36)
             }
+            .accessibilityLabel("Rimuovi dal diario")
         }
         .padding(.leading, 12)
         .padding(.vertical, 12)
