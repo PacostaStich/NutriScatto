@@ -447,4 +447,81 @@
 
     revealEls.forEach((el) => observer.observe(el));
   }
+
+  /* ------------------------------------------------------------------------
+     9. Sfondo animato Hero (pausa fuori viewport + parallasse mouse desktop)
+     ------------------------------------------------------------------------ */
+  const heroSection = document.querySelector(".hero");
+  const heroBg = document.getElementById("hero-bg");
+
+  if (heroSection && heroBg && !prefersReducedMotion) {
+    let heroVisible = true;
+
+    if ("IntersectionObserver" in window) {
+      const heroObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          heroVisible = entry.isIntersecting;
+          heroBg.classList.toggle("is-paused", !heroVisible);
+        },
+        { threshold: 0 }
+      );
+      heroObserver.observe(heroSection);
+    }
+
+    const canHoverFine = window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches;
+    if (canHoverFine) {
+      let targetX = 0;
+      let targetY = 0;
+      let currentX = 0;
+      let currentY = 0;
+      let rafId = 0;
+
+      const stepParallax = () => {
+        rafId = 0;
+        if (!heroVisible) return;
+
+        currentX += (targetX - currentX) * 0.08;
+        currentY += (targetY - currentY) * 0.08;
+
+        heroBg.style.setProperty("--px", currentX.toFixed(4));
+        heroBg.style.setProperty("--py", currentY.toFixed(4));
+
+        if (Math.abs(targetX - currentX) > 0.001 || Math.abs(targetY - currentY) > 0.001) {
+          rafId = window.requestAnimationFrame(stepParallax);
+        }
+      };
+
+      const scheduleParallax = () => {
+        if (!rafId && heroVisible) {
+          rafId = window.requestAnimationFrame(stepParallax);
+        }
+      };
+
+      window.addEventListener(
+        "pointermove",
+        (event) => {
+          if (!heroVisible || event.pointerType === "touch") return;
+          const rect = heroSection.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+          const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+          targetX = Math.max(-1, Math.min(1, nx));
+          targetY = Math.max(-1, Math.min(1, ny));
+          scheduleParallax();
+        },
+        { passive: true }
+      );
+
+      const resetParallax = () => {
+        targetX = 0;
+        targetY = 0;
+        scheduleParallax();
+      };
+
+      document.addEventListener("pointerleave", resetParallax);
+      window.addEventListener("blur", resetParallax);
+    }
+  }
 })();

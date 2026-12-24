@@ -99,6 +99,140 @@
   <main id="contenuto">
     <!-- HERO -->
     <section class="hero section">
+      <div class="hero-bg" id="hero-bg" aria-hidden="true">
+        <div class="hero-ambient"></div>
+        <div class="hero-grid"></div>
+
+        <svg
+          class="hero-lens-svg"
+          viewBox="0 0 1440 860"
+          preserveAspectRatio="xMidYMin slice"
+          focusable="false"
+        >
+          <defs>
+            <filter id="ns-bokeh-blur" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="28" />
+            </filter>
+            <filter id="ns-ring-glow" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="5" />
+            </filter>
+
+            <linearGradient id="ns-arc-forest" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="var(--grade-a)" stop-opacity="0.95" />
+              <stop offset="60%" stop-color="var(--grade-b)" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="var(--grade-a)" stop-opacity="0" />
+            </linearGradient>
+
+            <linearGradient id="ns-arc-warm" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="var(--grade-c)" stop-opacity="0.9" />
+              <stop offset="55%" stop-color="var(--grade-d)" stop-opacity="0.52" />
+              <stop offset="100%" stop-color="var(--grade-e)" stop-opacity="0" />
+            </linearGradient>
+
+            <linearGradient id="ns-arc-water" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="var(--protein)" stop-opacity="0.82" />
+              <stop offset="55%" stop-color="var(--water)" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="var(--protein)" stop-opacity="0" />
+            </linearGradient>
+
+            <radialGradient id="ns-lens-halo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.16" />
+              <stop offset="62%" stop-color="var(--tertiary)" stop-opacity="0.06" />
+              <stop offset="100%" stop-color="var(--primary)" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Livello profondo: bokeh botanico morbido -->
+          <g class="hero-layer-back" filter="url(#ns-bokeh-blur)">
+            <circle class="bokeh-orb bokeh-orb-1" cx="720" cy="310" r="270" fill="url(#ns-lens-halo)" />
+            <circle class="bokeh-orb bokeh-orb-2" cx="310" cy="240" r="145" fill="var(--grade-a)" />
+            <circle class="bokeh-orb bokeh-orb-3" cx="1120" cy="295" r="155" fill="var(--grade-d)" />
+            <circle class="bokeh-orb bokeh-orb-4" cx="960" cy="540" r="120" fill="var(--grade-c)" />
+          </g>
+
+          <!-- Livello intermedio: anelli nutrizionali & diaframma in rotazione lenta -->
+          <g class="hero-layer-mid">
+            <!-- Tracce circolari sottili (stile obiettivo / grafico macro) -->
+            <circle class="lens-track lens-track-outer" cx="720" cy="330" r="410" />
+            <circle class="lens-track lens-track-mid" cx="720" cy="330" r="305" />
+            <circle class="lens-track lens-track-inner" cx="720" cy="330" r="205" />
+
+            <!-- Anello esterno: arco verde/salvia -->
+            <g class="lens-orbit lens-orbit-cw">
+              <circle
+                class="lens-arc-glow"
+                cx="720" cy="330" r="410"
+                stroke="url(#ns-arc-forest)"
+                pathLength="100"
+                stroke-dasharray="28 72"
+                stroke-dashoffset="14"
+                filter="url(#ns-ring-glow)"
+              />
+              <circle
+                class="lens-arc-core"
+                cx="720" cy="330" r="410"
+                stroke="url(#ns-arc-forest)"
+                pathLength="100"
+                stroke-dasharray="28 72"
+                stroke-dashoffset="14"
+              />
+              <circle class="lens-node" cx="1130" cy="330" r="4.5" fill="var(--grade-a)" />
+            </g>
+
+            <!-- Anello intermedio: arco caldo ambra/terracotta in rotazione inversa -->
+            <g class="lens-orbit lens-orbit-ccw">
+              <circle
+                class="lens-arc-glow"
+                cx="720" cy="330" r="305"
+                stroke="url(#ns-arc-warm)"
+                pathLength="100"
+                stroke-dasharray="24 76"
+                stroke-dashoffset="58"
+                filter="url(#ns-ring-glow)"
+              />
+              <circle
+                class="lens-arc-core"
+                cx="720" cy="330" r="305"
+                stroke="url(#ns-arc-warm)"
+                pathLength="100"
+                stroke-dasharray="24 76"
+                stroke-dashoffset="58"
+              />
+              <circle class="lens-node" cx="415" cy="330" r="4" fill="var(--grade-d)" />
+            </g>
+
+            <!-- Anello interno: arco acqua/proteine -->
+            <g class="lens-orbit lens-orbit-slow">
+              <circle
+                class="lens-arc-core lens-arc-thin"
+                cx="720" cy="330" r="205"
+                stroke="url(#ns-arc-water)"
+                pathLength="100"
+                stroke-dasharray="19 81"
+                stroke-dashoffset="82"
+              />
+              <circle class="lens-node lens-node-sm" cx="720" cy="125" r="3.5" fill="var(--water)" />
+            </g>
+          </g>
+
+          <!-- Livello anteriore: riferimenti discreti da mirino fotografico -->
+          <g class="hero-layer-front">
+            <path class="viewfinder-mark" d="M 278 164 L 278 134 L 308 134" />
+            <path class="viewfinder-mark" d="M 1162 164 L 1162 134 L 1132 134" />
+            <path class="viewfinder-mark" d="M 278 496 L 278 526 L 308 526" />
+            <path class="viewfinder-mark" d="M 1162 496 L 1162 526 L 1132 526" />
+
+            <!-- Tacche micro-scala sull'asse orizzontale dell'obiettivo -->
+            <line class="lens-tick" x1="256" y1="330" x2="274" y2="330" />
+            <line class="lens-tick" x1="1166" y1="330" x2="1184" y2="330" />
+            <circle class="lens-dot-pulse" cx="242" cy="330" r="2.8" />
+            <circle class="lens-dot-pulse lens-dot-pulse-alt" cx="1198" cy="330" r="2.8" />
+          </g>
+        </svg>
+
+        <div class="hero-scrim"></div>
+      </div>
+
       <div class="container">
         <div class="hero-copy reveal">
           <div class="eyebrow-row">
