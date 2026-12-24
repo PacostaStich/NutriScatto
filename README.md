@@ -5,13 +5,14 @@ App open source per Android e iOS che stima calorie, valori nutrizionali e quali
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-iOS%2016%2B-007AFF?logo=swift&logoColor=white)](https://developer.apple.com/swiftui/)
+[![Sito web](https://img.shields.io/badge/Sito%20web-pacostastich.github.io-2E7D32)](https://pacostastich.github.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
 
 <div align="center">
   <img src="docs/media/nutriscatto-intro.webp" alt="NutriScatto — Video introduttivo" width="100%" />
-  <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStich/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps con audio (MP4)</a></em></p>
+  <p><em>▶ <a href="https://raw.githubusercontent.com/PacostaStich/NutriScatto/main/docs/media/nutriscatto-intro.mp4">Guarda / scarica il video completo in 1080p 60fps con audio (MP4)</a> · <a href="https://pacostastich.github.io">Visita il sito web</a></em></p>
 </div>
 
 ## Cosa fa
@@ -28,7 +29,7 @@ App open source per Android e iOS che stima calorie, valori nutrizionali e quali
 
 ## Installazione
 
-Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStich/NutriScatto/releases).
+Scarica i pacchetti dall'ultima [Release GitHub](https://github.com/PacostaStich/NutriScatto/releases) oppure visita il [sito web di NutriScatto](https://pacostastich.github.io).
 
 ### Android (7.0+)
 1. Scarica `NutriScatto-vX.Y.Z.apk`.
